@@ -129,16 +129,46 @@ def contacts_from_tags(tags: dict) -> dict:
     return out
 
 
-# A bracket that only tells how to say the name: IPA in [ ], "pronounced", or respelling
-# such as KOL-ə-SEE-əm. A bracket with a translation, "(Fountain of the Bees)", is kept.
-_SAYING = re.compile(r"\[|pronounc|[əˈˌːɪʊɛɔæʃʒθðŋ]", re.IGNORECASE)
+# How a name is said: IPA such as [kolosˈsɛːo], or a respelling such as KOL-ə-SEE-əm.
+_IPA = "əˈˌːɪʊɛɔæʃʒθðŋʁɐ"
+_SAID = re.compile(rf"[{_IPA}]")
+_SQUARE = re.compile(r"\s*\[[^\[\]]*\]")
+_LABEL_ONLY = re.compile(r"^[\w ]*:$|^[\w ]*\bpronunciation$", re.IGNORECASE)  # "Italian:"
+
+
+def _without_saying(part: str) -> str:
+    """One piece of a bracket ("Italian: Colosseo [kolosˈsɛːo]") without how it is said."""
+    part = _SQUARE.sub("", part)
+    part = re.sub(r"\b(?:\w+ )?pronunciation:\s*|\bpronounced\b\s*", "", part, flags=re.IGNORECASE)
+    part = " ".join(part.split()).strip(" ,;")
+    if not part or _SAID.search(part) or _LABEL_ONLY.match(part):
+        return ""
+    return re.sub(r"\s+[A-Z]\w*:$", "", part)  # "Rotes Rathaus German:" -> "Rotes Rathaus"
+
+
+def _bracket(inner: str) -> str:
+    """The bracket with only the pronunciation removed; '' when nothing else was in it."""
+    if not ("[" in inner or _SAID.search(inner) or re.search("pronounc", inner, re.I)):
+        return f" ({inner})"
+    kept: list[str] = []
+    for sep, part in re.findall(r"(^|[;,])([^;,]*)", inner):
+        part = _without_saying(part)
+        if part:
+            kept.append(part if not kept else f"{sep} {part}")
+    return f" ({''.join(kept)})" if kept else ""
 
 
 def without_pronunciation(text: str) -> str:
-    """'The Colosseum ( KOL-ə-SEE-əm; Italian: Colosseo [kolosˈsɛːo]) is' -> 'The Colosseum is'."""
-    out = re.sub(
-        r"\s*\(([^()]*)\)", lambda m: "" if _SAYING.search(m.group(1)) else m.group(0), text
-    )
+    """Leave out how a name is said, keep what it means.
+
+    'The Colosseum ( KOL-ə-SEE-əm; Italian: Colosseo [kolosˈsɛːo]) is'
+        -> 'The Colosseum (Italian: Colosseo) is'
+    'Campo de' Fiori (Italian: [ˈkampo de ˈfjoːri], lit. 'Field of Flowers') is'
+        -> 'Campo de' Fiori (lit. 'Field of Flowers') is'
+    'Berlin [bɛʁˈliːn] is' -> 'Berlin is'
+    """
+    out = re.sub(r"\s*\(([^()]*)\)", lambda m: _bracket(m.group(1)), text)
+    out = re.sub(rf"\s*\[[^\[\]]*[{_IPA}][^\[\]]*\]", "", out)  # outside any ( )
     return re.sub(r"\s+([,.;])", r"\1", " ".join(out.split()))
 
 

@@ -148,7 +148,7 @@ def test_how_to_say_a_name_is_left_out_but_a_translation_stays():
     assert without_pronunciation(
         "The Colosseum ( KOL-ə-SEE-əm; Italian: Colosseo [kolosˈsɛːo]) is an elliptical"
         " amphitheatre."
-    ) == "The Colosseum is an elliptical amphitheatre."
+    ) == "The Colosseum (Italian: Colosseo) is an elliptical amphitheatre."
     assert without_pronunciation(
         "The Palazzo Colonna (Italian pronunciation: [paˈlattso koˈlonna]) is a palace in Rome."
     ) == "The Palazzo Colonna is a palace in Rome."
@@ -156,6 +156,50 @@ def test_how_to_say_a_name_is_left_out_but_a_translation_stays():
     assert without_pronunciation(kept) == kept
     museum = "The National Etruscan Museum (Italian: Museo Nazionale Etrusco) is a museum."
     assert without_pronunciation(museum) == museum
+
+
+def test_a_translation_in_the_same_bracket_as_the_pronunciation_stays():
+    """Review of #59: Campo de' Fiori lost "lit. 'Field of Flowers'" with its pronunciation."""
+    assert (
+        without_pronunciation(
+            "Campo de' Fiori (Italian: [ˈkampo de ˈfjoːri], lit. 'Field of Flowers') is a square."
+        )
+        == "Campo de' Fiori (lit. 'Field of Flowers') is a square."
+    )
+    assert (
+        without_pronunciation(
+            "Castel Sant'Angelo (pronounced [kaˈstɛl sanˈtandʒelo] Italian for 'Castle of the Holy"
+            " Angel') is a mausoleum."
+        )
+        == "Castel Sant'Angelo (Italian for 'Castle of the Holy Angel') is a mausoleum."
+    )
+    assert (
+        without_pronunciation(
+            "Potsdamer Platz (German: [ˈpɔtsdamɐ plats] , Potsdam Square) is a square."
+        )
+        == "Potsdamer Platz (Potsdam Square) is a square."
+    )
+    assert (
+        without_pronunciation(
+            "Forum Boarium (Classical Latin: [ˈfɔrʊm‿boˈaːriʊ̃], Italian: Foro Boario) is a forum."
+        )
+        == "Forum Boarium (Italian: Foro Boario) is a forum."
+    )
+    assert (
+        without_pronunciation(
+            "Red City Hall (German: Rotes Rathaus German: [ˈʁoːtəs ˈʁaːtˌhaʊs] ) is the town hall."
+        )
+        == "Red City Hall (German: Rotes Rathaus) is the town hall."
+    )
+
+
+def test_a_pronunciation_in_square_brackets_outside_round_ones_is_left_out():
+    """Review of #59: a standalone [IPA] was missed."""
+    assert without_pronunciation("Berlin [bɛʁˈliːn] is the capital of Germany.") == (
+        "Berlin is the capital of Germany."
+    )
+    kept = "The tower [now a museum] opened in 1969."  # no IPA: not a pronunciation
+    assert without_pronunciation(kept) == kept
 
 
 def test_a_new_wikipedia_intro_comes_without_its_pronunciation():
