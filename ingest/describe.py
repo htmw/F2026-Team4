@@ -129,9 +129,21 @@ def contacts_from_tags(tags: dict) -> dict:
     return out
 
 
-# How a name is said: IPA such as [kolosˈsɛːo], or a respelling such as KOL-ə-SEE-əm.
-_IPA = "əˈˌːɪʊɛɔæʃʒθðŋʁɐ"
-_SAID = re.compile(rf"[{_IPA}]")
+# How a name is said. Only marks that never appear in a written name count: stress and
+# length (ˈ ˌ ː) and IPA-only letters. Letters such as ð, þ, æ, ə or ŋ are left alone,
+# because Icelandic, Danish, Azerbaijani or Sami names use them ("Þjóðminjasafn Íslands").
+_IPA = "ˈˌːɪʊʃʒʁɐɡɫʔɲʎɾɕʂɨʉɯɤɑɒʌɜɘɵʏɹɻɽʋɣ"
+_STRESS = re.compile(rf"[{_IPA}]")
+# An English respelling such as KOL-ə-SEE-əm or bur-LIN: hyphenated syllables, stressed
+# ones in capitals and the others in lower case.
+_RESPELLING = re.compile(r"^(?=.*\b[A-Z]{2,}\b)(?=.*\b[a-zə]+\b)[A-Za-zə]+(?:-[A-Za-zə]+)+$")
+
+
+def _said(part: str) -> bool:
+    """True when this piece is how the name is said rather than a name or translation."""
+    return bool(_STRESS.search(part) or _RESPELLING.match(part))
+
+
 _SQUARE = re.compile(r"\s*\[[^\[\]]*\]")
 _LABEL_ONLY = re.compile(r"^[\w ]*:$|^[\w ]*\bpronunciation$", re.IGNORECASE)  # "Italian:"
 
@@ -141,18 +153,27 @@ def _without_saying(part: str) -> str:
     part = _SQUARE.sub("", part)
     part = re.sub(r"\b(?:\w+ )?pronunciation:\s*|\bpronounced\b\s*", "", part, flags=re.IGNORECASE)
     part = " ".join(part.split()).strip(" ,;")
-    if not part or _SAID.search(part) or _LABEL_ONLY.match(part):
+    if not part or _said(part) or _LABEL_ONLY.match(part):
         return ""
     return re.sub(r"\s+[A-Z]\w*:$", "", part)  # "Rotes Rathaus German:" -> "Rotes Rathaus"
 
 
 def _bracket(inner: str) -> str:
     """The bracket with only the pronunciation removed; '' when nothing else was in it."""
-    if not ("[" in inner or _SAID.search(inner) or re.search("pronounc", inner, re.I)):
+    pieces = re.findall(r"(^|[;,])([^;,]*)", inner)
+    # "( ROHM; Italian: Roma)": Wikipedia leaves a space where its audio link was, and a word
+    # in capitals there is a respelling. "(NATO; French: OTAN)" has no space and is kept.
+    spoken_first = inner.startswith(" ") and re.fullmatch(r"[A-Z]{2,}", pieces[0][1].strip())
+    if not (
+        spoken_first
+        or "[" in inner
+        or "pronounc" in inner.lower()
+        or any(_said(part.strip()) for _, part in pieces)
+    ):
         return f" ({inner})"
     kept: list[str] = []
-    for sep, part in re.findall(r"(^|[;,])([^;,]*)", inner):
-        part = _without_saying(part)
+    for i, (sep, part) in enumerate(pieces):
+        part = "" if (i == 0 and spoken_first) else _without_saying(part)
         if part:
             kept.append(part if not kept else f"{sep} {part}")
     return f" ({''.join(kept)})" if kept else ""

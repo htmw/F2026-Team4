@@ -202,6 +202,34 @@ def test_a_pronunciation_in_square_brackets_outside_round_ones_is_left_out():
     assert without_pronunciation(kept) == kept
 
 
+def test_a_local_name_with_letters_that_look_like_ipa_stays():
+    """Review of #60: (Icelandic: Þjóðminjasafn Íslands) was removed because of the ð."""
+    for text in (
+        "The National Museum of Iceland (Icelandic: Þjóðminjasafn Íslands) is a museum.",
+        "Baku State University (Azerbaijani: Bakı Dövlət Universiteti) is a university.",
+        "Æbelø (Danish: Æbelø) is an island.",
+        "The Sámi Parliament (Northern Sami: Sámediggi; Inari Sami: Säämi täigi) meets here.",
+        "NATO (NATO; French: OTAN) is an alliance.",
+        "Up-to-date (UP-TO-DATE) is a phrase.",
+    ):
+        assert without_pronunciation(text) == text
+    assert (
+        without_pronunciation("Reykjavík (Icelandic: [ˈreiːcaˌviːk]) is the capital.")
+        == "Reykjavík is the capital."
+    )
+
+
+def test_an_english_respelling_is_left_out():
+    assert (
+        without_pronunciation("Rome ( ROHM; Italian and Latin: Roma) is the capital.")
+        == "Rome (Italian and Latin: Roma) is the capital."
+    )
+    assert (
+        without_pronunciation("Berlin ( bur-LIN; German: [bɛʁˈliːn]) is the capital.")
+        == "Berlin is the capital."
+    )
+
+
 def test_a_new_wikipedia_intro_comes_without_its_pronunciation():
     places = [{"id": "a", "categories": ["landmark"], "popularity": 1}]
     intro = "The Colosseum ( KOL-ə-SEE-əm) is an amphitheatre in Rome."
