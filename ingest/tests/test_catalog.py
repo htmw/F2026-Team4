@@ -253,4 +253,4 @@ def test_saved_wikipedia_text_is_shown_without_its_pronunciation():
     assert wiki, "Rome has Wikipedia descriptions"
     assert not [t for t in wiki if "ə" in t or "pronunc" in t.lower()]
     colosseum = next(t for t in wiki if t.startswith("The Colosseum"))
-    assert colosseum.startswith("The Colosseum is ")
+    assert colosseum.startswith("The Colosseum (Italian: Colosseo) is ")
