@@ -1,0 +1,48 @@
+# Render Blueprint for Wanderwise.
+# Deploy: push this file, then on Render > New > Blueprint, pick the repo.
+# Both services run on the free tier.
+#
+# NOTE: models/ranker.txt is gitignored, so the API build RETRAINS the ranker
+# (300 rounds from synthetic data + fixtures, a few seconds) on every deploy.
+# Without this step the API silently falls back to the untrained scorer.
+
+services:
+  # ---- FastAPI backend -------------------------------------------------
+  - type: web
+    name: wanderwise-api
+    runtime: python
+    plan: free
+    buildCommand: pip install uv && uv sync --frozen && uv run python -m ranker.train
+    startCommand: uv run uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /docs
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # SQLite lives on the ephemeral disk — saved trips reset on each
+      # deploy/restart. Fine for the demo; needs a paid disk to persist.
+      - key: WANDERWISE_DB
+        value: /tmp/wanderwise.db
+      # ---- Optional: hosted LLM for the "Describe your trip" box --------
+      # Leave these unset to ship without the LLM feature (form still works).
+      # To enable it with Groq's free API, set the provider + key here.
+      # - key: WANDERWISE_LLM_PROVIDER
+      #   value: groq
+      # - key: WANDERWISE_LLM_MODEL
+      #   value: llama-3.1-8b-instant
+      # - key: GROQ_API_KEY
+      #   sync: false   # set the real key in the Render dashboard, never in git
+
+  # ---- React/Vite frontend (static) ------------------------------------
+  - type: web
+    name: wanderwise-web
+    runtime: static
+    buildCommand: cd web && npm ci && npm run build
+    staticPublishPath: web/dist
+    envVars:
+      # Full URL of the backend above. Adjust if the service name differs.
+      - key: VITE_API_BASE
+        value: https://wanderwise-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
