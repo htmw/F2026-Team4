@@ -39,9 +39,10 @@ services:
     buildCommand: cd web && npm ci && npm run build
     staticPublishPath: web/dist
     envVars:
-      # Full URL of the backend above. Adjust if the service name differs.
+      # Full URL of the backend above. Render appended "-97zn" to the API's
+      # name, so this must match that exact host.
       - key: VITE_API_BASE
-        value: https://wanderwise-api.onrender.com
+        value: https://wanderwise-api-97zn.onrender.com
     routes:
       - type: rewrite
         source: /*
