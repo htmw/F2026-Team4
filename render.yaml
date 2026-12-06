@@ -22,15 +22,15 @@ services:
       # deploy/restart. Fine for the demo; needs a paid disk to persist.
       - key: WANDERWISE_DB
         value: /tmp/wanderwise.db
-      # ---- Optional: hosted LLM for the "Describe your trip" box --------
-      # Leave these unset to ship without the LLM feature (form still works).
-      # To enable it with Groq's free API, set the provider + key here.
-      # - key: WANDERWISE_LLM_PROVIDER
-      #   value: groq
-      # - key: WANDERWISE_LLM_MODEL
-      #   value: llama-3.1-8b-instant
-      # - key: GROQ_API_KEY
-      #   sync: false   # set the real key in the Render dashboard, never in git
+      # ---- Hosted LLM for the "Describe your trip" box -----------------
+      # Groq's free, OpenAI-compatible API. Without these the box returns 503
+      # and the rest of the app still works.
+      - key: WANDERWISE_LLM_PROVIDER
+        value: groq
+      - key: WANDERWISE_LLM_MODEL
+        value: llama-3.1-8b-instant
+      - key: GROQ_API_KEY
+        sync: false   # set the real key in the Render dashboard, never in git
 
   # ---- React/Vite frontend (static) ------------------------------------
   - type: web
