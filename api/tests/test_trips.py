@@ -142,3 +142,59 @@ def test_an_added_place_is_planned():
 
     assert resp.status_code == 200, resp.text
     assert new_place in _place_ids(resp.json())
+
+
+# ---- only the day that changed is re-planned ---------------------------------------------
+
+
+def test_removing_a_stop_replans_only_its_day():
+    itinerary = _plan()
+    removed = itinerary["days"][1]["items"][0]["place_id"]
+
+    resp = client.post(f"/trips/{itinerary['trip_id']}/feedback", json={"rejected": [removed]})
+
+    assert resp.status_code == 200, resp.text
+    replanned = resp.json()
+    assert replanned["days"][0] == itinerary["days"][0]
+    assert replanned["days"][2] == itinerary["days"][2]
+    assert removed not in _place_ids(replanned)
+    assert validate("itinerary", replanned) == []
+    # The stops the traveler kept on that day are still on it.
+    kept = {i["place_id"] for i in itinerary["days"][1]["items"]} - {removed}
+    assert kept <= {i["place_id"] for i in replanned["days"][1]["items"]}
+
+
+def test_a_swap_replans_only_the_swapped_day():
+    itinerary = _plan()
+    trip = f"/trips/{itinerary['trip_id']}"
+    swapped_out = itinerary["days"][0]["items"][0]["place_id"]
+    new_place = client.get(f"{trip}/suggestions", params={"replace": swapped_out}).json()[
+        "suggestions"][0]["place_id"]
+
+    swap = {"accepted": [new_place], "rejected": [swapped_out]}
+    replanned = client.post(f"{trip}/feedback", json=swap).json()
+
+    assert replanned["days"][1:] == itinerary["days"][1:]
+    assert new_place in {i["place_id"] for i in replanned["days"][0]["items"]}
+
+
+def test_an_add_with_its_day_replans_only_that_day():
+    itinerary = _plan()
+    trip = f"/trips/{itinerary['trip_id']}"
+    day = itinerary["days"][2]["date"]
+    new_place = client.get(f"{trip}/suggestions", params={"date": day}).json()[
+        "suggestions"][0]["place_id"]
+
+    replanned = client.post(f"{trip}/feedback", json={"accepted": [new_place], "date": day}).json()
+
+    assert replanned["days"][:2] == itinerary["days"][:2]
+    assert new_place in {i["place_id"] for i in replanned["days"][2]["items"]}
+
+
+def test_feedback_with_a_bad_date_is_refused():
+    itinerary = _plan()
+
+    resp = client.post(f"/trips/{itinerary['trip_id']}/feedback",
+                       json={"accepted": ["x"], "date": "3/12/2026"})
+
+    assert resp.status_code == 422
