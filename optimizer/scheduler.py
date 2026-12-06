@@ -681,6 +681,7 @@ def plan_itinerary(
     """
     from api.contracts import load_categories
     from ingest.catalog import description_of, load_city, travel_legs, trip_weather
+    from optimizer.routing import route_itinerary
     from ranker.model import get_scorer
 
     # No silent default: a request without a city name is refused, never planned in Lisbon.
@@ -714,6 +715,10 @@ def plan_itinerary(
         weather=trip_weather(dest["lat"], dest["lon"], start_date, end_date),
         must_visit_on=must_visit_on,
     )
+
+    # Real walking times for the legs the plan uses (OSRM, one request per day). A day keeps
+    # its estimates when routing is unavailable or a stop would no longer fit (TS-09).
+    route_itinerary(itinerary, {place["id"]: place for place in city_data.places}, profile)
 
     # What each stop is, from the Data team: a Wikipedia intro for famous places, a line
     # from OpenStreetMap for the rest. Cities saved before descriptions existed have none.
