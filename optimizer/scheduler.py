@@ -7,6 +7,7 @@ import re
 import uuid
 from collections import Counter
 from collections.abc import Callable
+from copy import deepcopy
 from datetime import date
 from typing import Any
 
@@ -66,6 +67,11 @@ MAX_CANDIDATES = 300
 # penalty above, so a picked place takes the first slot where it is open, reachable and
 # affordable. It still never breaks opening hours, the budget or the walking limit.
 MUST_VISIT_BONUS = 2.0
+
+# A stop the traveler kept on a day that is being re-planned (they removed or swapped
+# another stop, or added a place there). It also outweighs every penalty, so it stays on
+# its day, but less than a place they just picked: if the day is full, the new place wins.
+STAY_BONUS = 1.0
 
 # Places the map tags as a landmark (often an old or listed building) that a traveler
 # cannot visit: a working jail, a police station, a hospital, a graveyard. They match history
@@ -162,8 +168,15 @@ def schedule(
     scorer: Scorer | None = None,
     weather: dict[str, dict] | None = None,
     must_visit_on: dict[str, str] | None = None,
+    keep_days: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Produce an itinerary matching the existing JSON contract.
+
+    `keep_days` = {date: that day's items from the previous itinerary} re-plans only the
+    other days: a kept day comes back exactly as it was, and its places, cost and interests
+    count before anything is re-planned, so a re-planned day never repeats a kept place,
+    overspends the budget or unbalances the mix. A kept day that holds a rejected place, or
+    a place no longer in the city's data, is re-planned instead.
 
     Places in the profile's feedback "accepted" list were picked by the traveler (swap,
     add, undo a removal), so they are must-visit: scheduled whenever they fit, even if they
@@ -233,6 +246,9 @@ def schedule(
         pid for pid in profile.get("feedback", {}).get("accepted", []) if pid not in rejected
     ]
     must_visit_on = must_visit_on or {}
+    # A place asked for on a given day that the traveler did not just pick: a stop they
+    # kept on a day being re-planned. It stays on that day when it fits.
+    stay = {pid for pid in must_visit_on if pid not in rejected and pid not in must_visit}
 
     # Score every place once. score() already returns 0 for avoided places and
     # for places that match none of the traveler's interests.
@@ -256,7 +272,7 @@ def schedule(
         quality = score(place, profile, category_map)
         if quality <= 0:
             # A place the traveler picked stays in even when it matches no interest.
-            if place["id"] not in must_visit:
+            if place["id"] not in must_visit and place["id"] not in stay:
                 continue
             quality = 0.0
 
@@ -273,7 +289,7 @@ def schedule(
         for place in candidates
     }
 
-    picked = [place for place in candidates if place["id"] in must_visit]
+    picked = [place for place in candidates if place["id"] in must_visit or place["id"] in stay]
     candidates = _shortlist(candidates, quality_of, top_interest_of, MAX_CANDIDATES)
     # A picked place is always considered, even when the shortlist would have cut it.
     shortlisted = {place["id"] for place in candidates}
@@ -332,7 +348,50 @@ def schedule(
     weather = weather or {}
     from ingest.weather import is_outdoor
 
+    # Days the traveler did not touch: count them first, so the days being re-planned
+    # see what the whole trip already uses.
+    by_id = {place["id"]: place for place in places}
+    kept: dict[str, list[dict[str, Any]]] = {}
+    for day, day_items in (keep_days or {}).items():
+        if day not in dates or any(
+            item["place_id"] in rejected or item["place_id"] not in by_id for item in day_items
+        ):
+            continue
+        kept[day] = [deepcopy(item) for item in day_items]
+        for item in day_items:
+            place = by_id[item["place_id"]]
+            used.add(place["id"])
+            serves = next(
+                (name for name in sorted(matched_interests(place, category_map),
+                                         key=lambda n: -positive.get(n, 0.0))
+                 if name in positive),
+                "picked",
+            )
+            trip_counts[serves] += 1
+            trip_stops += 1
+            total_cost += float(item["cost"])
+            total_quality += match_of.get(place["id"], score(place, profile, category_map))
+            leg = item["travel_from_prev"]
+            total_walking += int(leg.get("walk_minutes", 0))
+            if leg["mode"] != "none":
+                estimated_travel = True
+            if item["confidence"] == "inferred":
+                estimated_hours += 1
+            elif item["confidence"] != "known":
+                unknown_hours += 1
+            if item.get("cost_confidence") == "inferred":
+                estimated_costs += 1
+            elif item.get("cost_confidence") != "known":
+                unknown_costs += 1
+
     for day in dates:
+        if day in kept:
+            day_out = {"date": day, "items": kept[day]}
+            if weather.get(day):
+                day_out["weather"] = weather[day]
+            days_out.append(day_out)
+            continue
+
         rainy_today = bool((weather.get(day) or {}).get("rainy"))
         cursor = day_start
         previous = None
@@ -419,6 +478,7 @@ def schedule(
                     - 0.0002 * waiting
                     - (RAIN_OUTDOOR_PENALTY if rainy_today and is_outdoor(place) else 0.0)
                     + (MUST_VISIT_BONUS if place["id"] in must_visit else 0.0)
+                    + (STAY_BONUS if place["id"] in stay else 0.0)
                 )
 
                 options.append((
@@ -538,6 +598,14 @@ def schedule(
         warnings.append(
             f"Couldn't fit {listed} into this trip: it is closed, too far, over budget or "
             f"there is no free time when it is open."
+        )
+
+    # A stop the traveler kept that had to make room for the place they picked.
+    pushed_out = sorted(pid for pid in stay if pid not in used and pid in names)
+    if pushed_out:
+        listed = ", ".join(names[pid] for pid in pushed_out)
+        warnings.append(
+            f"To make room for the place you picked, {listed} no longer fits that day."
         )
 
     if estimated_travel:
@@ -670,6 +738,7 @@ def plan_itinerary(
     city: str | None = None,
     trip_id: str | None = None,
     must_visit_on: dict[str, str] | None = None,
+    keep_days: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """Adapter used by the FastAPI endpoints (same signature as the old stub).
 
@@ -714,6 +783,8 @@ def plan_itinerary(
         # The forecast for the trip days, when it reaches that far (about 16 days).
         weather=trip_weather(dest["lat"], dest["lon"], start_date, end_date),
         must_visit_on=must_visit_on,
+        # Days the traveler did not touch stay exactly as they were.
+        keep_days=keep_days,
     )
 
     # Real walking times for the legs the plan uses (OSRM, one request per day). A day keeps

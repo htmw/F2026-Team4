@@ -692,3 +692,119 @@ def test_a_prison_museum_or_memorial_is_still_a_sight():
     assert not is_not_a_sight(named("c", "High Court of Telangana", "monument"))
     assert is_not_a_sight(named("d", "Muslim Graveyard"))
     assert is_not_a_sight(named("e", "Panjagutta Police Station"))
+
+
+# ---- re-plan only the days that changed --------------------------------------------------
+
+
+DAYS = ["2026-10-19", "2026-10-20", "2026-10-21"]
+
+
+def three_day_trip(profile=None):
+    if profile is None:
+        profile = deepcopy(PROFILE)
+        profile["budget"] = {"total": 500, "currency": "EUR"}
+    places = [make_place(f"m{i}") for i in range(20)]
+    return places, schedule(places, profile, DAYS, category_map=CATEGORIES,
+                            destination=DESTINATION)
+
+
+def keep_all_but(itinerary, day):
+    return {d["date"]: d["items"] for d in itinerary["days"] if d["date"] != day}
+
+
+def test_kept_days_come_back_exactly_as_they_were():
+    places, first = three_day_trip()
+    removed = first["days"][1]["items"][0]["place_id"]
+    profile = deepcopy(PROFILE)
+    profile["budget"] = {"total": 500, "currency": "EUR"}
+    profile["feedback"] = {"accepted": [], "rejected": [removed]}
+
+    again = schedule(places, profile, DAYS, category_map=CATEGORIES, destination=DESTINATION,
+                     keep_days=keep_all_but(first, DAYS[1]))
+
+    assert again["days"][0] == first["days"][0]
+    assert again["days"][2] == first["days"][2]
+    assert removed not in _ids(again)
+    assert validate("itinerary", again) == []
+
+
+def test_a_replanned_day_never_repeats_a_place_from_a_kept_day():
+    places, first = three_day_trip()
+    profile = deepcopy(PROFILE)
+    profile["budget"] = {"total": 500, "currency": "EUR"}
+    profile["feedback"] = {"accepted": [], "rejected": [first["days"][1]["items"][0]["place_id"]]}
+
+    again = schedule(places, profile, DAYS, category_map=CATEGORIES, destination=DESTINATION,
+                     keep_days=keep_all_but(first, DAYS[1]))
+
+    ids = _ids(again)
+    assert len(ids) == len(set(ids))
+
+
+def test_a_replanned_day_counts_the_kept_days_against_the_budget():
+    places, first = three_day_trip()  # 5 stops a day at 10 each
+    kept_day = first["days"][1]
+    assert sum(i["cost"] for i in kept_day["items"]) == 50
+
+    # Keep day 2 (50 spent) with a budget of 60: days 1 and 3 together may add only 10.
+    profile = deepcopy(PROFILE)
+    profile["budget"] = {"total": 60, "currency": "EUR"}
+    again = schedule(places, profile, DAYS, category_map=CATEGORIES, destination=DESTINATION,
+                     keep_days={kept_day["date"]: kept_day["items"]})
+
+    assert again["days"][1] == kept_day
+    spent = sum(i["cost"] for d in again["days"] for i in d["items"])
+    assert spent <= 60
+    assert again["totals"]["cost"] == spent
+
+
+def test_a_kept_day_holding_a_rejected_place_is_replanned():
+    places, first = three_day_trip()
+    removed = first["days"][2]["items"][0]["place_id"]
+    profile = deepcopy(PROFILE)
+    profile["budget"] = {"total": 500, "currency": "EUR"}
+    profile["feedback"] = {"accepted": [], "rejected": [removed]}
+
+    # Asked to keep every day, but day 3 holds the removed place: it is re-planned anyway.
+    keep = {d["date"]: d["items"] for d in first["days"]}
+    again = schedule(places, profile, DAYS, category_map=CATEGORIES, destination=DESTINATION,
+                     keep_days=keep)
+
+    assert removed not in _ids(again)
+    assert again["days"][0] == first["days"][0]
+
+
+def test_stops_asked_for_on_a_day_stay_on_it():
+    places, first = three_day_trip()
+    day2 = first["days"][1]
+    removed, *rest = [i["place_id"] for i in day2["items"]]
+    # The kept stops are now the weakest places, so only the rule keeps them on the day.
+    for place in places:
+        if place["id"] in rest:
+            place["rating"], place["popularity"] = 1.0, 0.0
+    profile = deepcopy(PROFILE)
+    profile["budget"] = {"total": 500, "currency": "EUR"}
+    profile["feedback"] = {"accepted": [], "rejected": [removed]}
+
+    again = schedule(places, profile, DAYS, category_map=CATEGORIES, destination=DESTINATION,
+                     keep_days=keep_all_but(first, DAYS[1]),
+                     must_visit_on={pid: DAYS[1] for pid in rest})
+
+    assert set(rest) <= {i["place_id"] for i in again["days"][1]["items"]}
+    assert removed not in _ids(again)
+
+
+def test_a_stop_pushed_out_by_a_picked_place_is_named():
+    # Room for one stop: the place the traveler picked wins over the stop that was there.
+    places = [make_place("was-there"), make_place("picked")]
+    profile = deepcopy(PROFILE)
+    profile["daily_active_hours"] = 1
+    profile["feedback"] = {"accepted": ["picked"], "rejected": []}
+
+    result = schedule(places, profile, ["2026-10-19"], category_map=CATEGORIES,
+                      destination=DESTINATION,
+                      must_visit_on={"picked": "2026-10-19", "was-there": "2026-10-19"})
+
+    assert _ids(result) == ["picked"]
+    assert any("make room" in w and "Place was-there" in w for w in result["warnings"])

@@ -150,6 +150,21 @@ estimated or unverified hours, estimated or unknown prices, a budget typed in an
 currency (not applied; there is no exchange-rate source), dietary or accessibility needs that
 cannot be checked yet, rain on a day, a picked place that did not fit, and places left out.
 
+## Re-planning after feedback
+
+`POST /trips/{id}/feedback` re-plans **only the day that changed**: the day of a removed or
+swapped-out stop, or the `date` sent with an added place. Every other day comes back exactly
+as the traveler saw it (`keep_days`). Kept days are counted first, so the re-planned day
+never repeats a kept place, overspends the budget or unbalances the interest mix. On the
+re-planned day, the stops the traveler did not remove stay (+1.0, so they outweigh every
+penalty), and only the gap is filled; their order may change to fit the new stop. A place
+the traveler just picked (+2.0) still comes first: when an add goes into a full day, the
+weakest kept stop makes room, and a warning names it ("To make room for the place you
+picked, ... no longer fits that day").
+
+An add or an undo that names no day re-plans the whole trip, as before. A kept day holding
+a rejected place, or a place no longer in the city's data, is re-planned too.
+
 ## Suggestions (`suggest.py`)
 
 `GET /trips/{id}/suggestions?replace=<place_id>` or `?date=<YYYY-MM-DD>` returns up to 5
@@ -218,12 +233,12 @@ their places on average (8% at most). Planning a 3-day trip takes about 0.2 s.
 
 ## Tests
 
-`optimizer/tests/` (64 tests) covers the budget, closed days, opening hours (known and
+`optimizer/tests/` (70 tests) covers the budget, closed days, opening hours (known and
 estimated), the walking limit, no repeated places, multi-day trips, avoided and rejected
 places, keeping the trip id on a re-plan, the interest mix and the strongest interest,
 reasons, meal and evening windows, the ranker deciding the order and the fallback without
 one, currency handling, price labels and warnings, dietary warnings, weather, picked places,
-suggestions, places closed to visitors, routed walking times (a fake OSRM answer: re-timing,
+suggestions, places closed to visitors, re-planning only the changed day, routed walking times (a fake OSRM answer: re-timing,
 the walking limit, closing time, transit, a server that is down, slow or routing at car
 speed), and that every itinerary matches the contract.
 The API tests (`api/tests/test_trips.py`) cover the same paths through the endpoints.
@@ -238,7 +253,7 @@ The API tests (`api/tests/test_trips.py`) cover the same paths through the endpo
   longer fit keeps its estimates instead of being re-planned around them.
 - **Dietary needs and accessibility** cannot be checked: the place data has no menu or
   step-free information, so the plan only warns.
-- **Feedback re-plans the whole trip.** Swapping one stop can move other stops too; the
-  re-plan keeps the trip id and puts a swapped-in place on the swapped-out stop's day.
+- **An add or an undo without a day re-plans the whole trip.** Removing or swapping a stop
+  re-plans only its day; an add does too when the website sends its `date`.
 - **No exchange rates.** A budget in another currency than the city's is not applied.
 - **One weekly pattern of hours.** Holidays and seasonal hours are not modelled.
