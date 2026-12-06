@@ -5,9 +5,17 @@ local model for a hosted one means adding a class here and changing configuratio
 rewriting callers.
 
 Configuration (environment variables):
-    WANDERWISE_LLM_PROVIDER   "ollama" (the only provider so far)
-    WANDERWISE_LLM_MODEL      model name, default "llama3"
+    WANDERWISE_LLM_PROVIDER   "ollama" (local, default) or "groq" (hosted, free tier)
+    WANDERWISE_LLM_MODEL      model name; default "llama3" (ollama) / "llama-3.1-8b-instant" (groq)
     WANDERWISE_OLLAMA_URL     default "http://localhost:11434"
+    GROQ_API_KEY              required when the provider is "groq"
+    WANDERWISE_GROQ_URL       default "https://api.groq.com/openai/v1"
+
+The local Ollama provider needs ~8 GB of RAM to run an 8B model, which rules out hosting it
+on a small box. For a deployed demo set WANDERWISE_LLM_PROVIDER=groq and supply GROQ_API_KEY:
+Groq serves the same class of open model behind an OpenAI-compatible API, for free, fast
+enough for interactive use. Either way the model's only job is extraction and explanation,
+never planning.
 """
 
 from __future__ import annotations
@@ -19,6 +27,8 @@ import requests
 
 DEFAULT_MODEL = "llama3"
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
+DEFAULT_GROQ_MODEL = "llama-3.1-8b-instant"
+DEFAULT_GROQ_URL = "https://api.groq.com/openai/v1"
 REQUEST_TIMEOUT = 120  # seconds; the first call also loads the model into memory
 
 
@@ -87,6 +97,63 @@ class OllamaLLM:
             raise LLMError(f"Unexpected response from Ollama: {resp.text[:200]}") from exc
 
 
+class GroqLLM:
+    """A model served by Groq's free, OpenAI-compatible API (https://groq.com).
+
+    Used for a deployed demo, where running Ollama locally isn't an option. Needs a free
+    API key from https://console.groq.com in GROQ_API_KEY.
+    """
+
+    def __init__(
+        self,
+        model: str = DEFAULT_GROQ_MODEL,
+        base_url: str = DEFAULT_GROQ_URL,
+        *,
+        api_key: str,
+        timeout: float = REQUEST_TIMEOUT,
+        post=requests.post,
+    ):
+        self.model = model
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+        self.timeout = timeout
+        self._post = post
+
+    def chat(self, messages: list[dict[str, str]], schema: dict[str, Any] | None = None) -> str:
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            # Extraction should be repeatable, not creative.
+            "temperature": 0,
+            # JSON mode: the reply is always a valid JSON object. The caller validates it
+            # against the schema and retries, so we don't need per-field enforcement here.
+            "response_format": {"type": "json_object"},
+        }
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        try:
+            resp = self._post(
+                f"{self.base_url}/chat/completions",
+                json=body,
+                headers=headers,
+                timeout=self.timeout,
+            )
+        except requests.ConnectionError as exc:
+            raise LLMUnavailable(f"Can't reach Groq at {self.base_url}.") from exc
+        except requests.Timeout as exc:
+            raise LLMError(f"Groq took longer than {self.timeout}s to answer.") from exc
+
+        if resp.status_code in (401, 403):
+            raise LLMUnavailable("Groq rejected the API key. Check GROQ_API_KEY.")
+        if resp.status_code == 404:
+            raise LLMUnavailable(f"Groq has no model named {self.model!r}.")
+        if resp.status_code != 200:
+            raise LLMError(f"Groq returned HTTP {resp.status_code}: {resp.text[:200]}")
+        try:
+            return resp.json()["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMError(f"Unexpected response from Groq: {resp.text[:200]}") from exc
+
+
 def get_llm() -> LLM:
     """The configured model. Used by the API as a FastAPI dependency."""
     provider = os.environ.get("WANDERWISE_LLM_PROVIDER", "ollama")
@@ -95,4 +162,13 @@ def get_llm() -> LLM:
             model=os.environ.get("WANDERWISE_LLM_MODEL", DEFAULT_MODEL),
             base_url=os.environ.get("WANDERWISE_OLLAMA_URL", DEFAULT_OLLAMA_URL),
         )
-    raise LLMUnavailable(f"Unknown LLM provider {provider!r}. Supported: ollama.")
+    if provider == "groq":
+        api_key = os.environ.get("GROQ_API_KEY")
+        if not api_key:
+            raise LLMUnavailable("GROQ_API_KEY is not set, so the Groq provider can't be used.")
+        return GroqLLM(
+            model=os.environ.get("WANDERWISE_LLM_MODEL", DEFAULT_GROQ_MODEL),
+            base_url=os.environ.get("WANDERWISE_GROQ_URL", DEFAULT_GROQ_URL),
+            api_key=api_key,
+        )
+    raise LLMUnavailable(f"Unknown LLM provider {provider!r}. Supported: ollama, groq.")
