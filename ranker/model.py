@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from ranker.features import extract_features
+from ranker.scoring import enhanced_score
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH = ROOT / "models" / "ranker.txt"
@@ -31,6 +32,8 @@ def get_scorer() -> Callable[..., float] | None:
 
     def score(place: dict, profile: dict, context: dict | None = None) -> float:
         features = [extract_features(place, profile, context)]
-        return float(booster.predict(features)[0])
+        base_score = float(booster.predict(features)[0])
+
+        return enhanced_score(base_score, place, profile)
 
     return score

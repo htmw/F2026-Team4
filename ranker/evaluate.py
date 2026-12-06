@@ -18,6 +18,7 @@ from __future__ import annotations
 import lightgbm as lgb
 import numpy as np
 
+from ranker.scoring import enhanced_score, preference_boost
 from ranker.synthetic import make_dataset
 from ranker.train import DEFAULT_MODEL, train_model
 
@@ -88,6 +89,8 @@ def evaluate(
 
     rankers = (
         "trained_model",
+        "preference_aware_model",
+        "budget_aware_model",
         "handcoded_dotproduct",
         "popularity",
         "random",
@@ -105,13 +108,30 @@ def evaluate(
 
     for q in queries:
         true = [item["relevance"] for item in q["items"]]
+
         feats = np.array(
             [item["features"] for item in q["items"]],
             dtype=float,
         )
 
+        base_scores = booster.predict(feats)
+        profile = q["profile"]
+
+        preference_boosts = np.array(
+            [preference_boost(item["place"], profile) for item in q["items"]]
+        )
+
+        enhanced_scores = np.array(
+            [
+                enhanced_score(float(base), item["place"], profile)
+                for base, item in zip(base_scores, q["items"], strict=True)
+            ]
+        )
+
         predictions = {
-            "trained_model": booster.predict(feats),
+            "trained_model": base_scores,
+            "preference_aware_model": base_scores + preference_boosts,
+            "budget_aware_model": enhanced_scores,
             "handcoded_dotproduct": [item["features"][0] for item in q["items"]],
             "popularity": [float(item["place"].get("popularity", 0.0)) for item in q["items"]],
             "random": rng.random(len(q["items"])),
