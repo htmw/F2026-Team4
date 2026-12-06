@@ -6,7 +6,7 @@ rewriting callers.
 
 Configuration (environment variables):
     WANDERWISE_LLM_PROVIDER   "ollama" (local, default) or "groq" (hosted, free tier)
-    WANDERWISE_LLM_MODEL      model name; default "llama3" (ollama) / "llama-3.1-8b-instant" (groq)
+    WANDERWISE_LLM_MODEL      model name; default "llama3" (ollama) / "openai/gpt-oss-20b" (groq)
     WANDERWISE_OLLAMA_URL     default "http://localhost:11434"
     GROQ_API_KEY              required when the provider is "groq"
     WANDERWISE_GROQ_URL       default "https://api.groq.com/openai/v1"
@@ -27,7 +27,7 @@ import requests
 
 DEFAULT_MODEL = "llama3"
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
-DEFAULT_GROQ_MODEL = "llama-3.1-8b-instant"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
 DEFAULT_GROQ_URL = "https://api.groq.com/openai/v1"
 REQUEST_TIMEOUT = 120  # seconds; the first call also loads the model into memory
 
