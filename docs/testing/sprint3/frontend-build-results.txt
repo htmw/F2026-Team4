@@ -1,0 +1,46 @@
+﻿
+> wanderwise-web@0.0.1 build
+> tsc --noEmit && vite build
+
+vite v5.4.21 building for production...
+transforming...
+ 59 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                0.40 kB  gzip:  0.26 kB
+dist/assets/overpass-vietnamese-700-normal-D-X6mUZH.woff2      4.23 kB
+dist/assets/overpass-vietnamese-800-normal-BB8K9-Vo.woff2      4.26 kB
+dist/assets/overpass-vietnamese-600-normal-CjS-4vQf.woff2      4.28 kB
+dist/assets/overpass-vietnamese-800-normal-DZUygvj_.woff       6.09 kB
+dist/assets/overpass-vietnamese-600-normal-DlMMlPfM.woff       6.10 kB
+dist/assets/overpass-vietnamese-700-normal-Cg81EjMQ.woff       6.11 kB
+dist/assets/overpass-cyrillic-ext-700-normal-BaWk5GG2.woff2    6.90 kB
+dist/assets/overpass-cyrillic-ext-800-normal-CIth-cA7.woff2    6.92 kB
+dist/assets/overpass-cyrillic-ext-600-normal-CW4Fknsm.woff2    6.94 kB
+dist/assets/overpass-cyrillic-ext-600-normal-Zx-mtRSD.woff     9.10 kB
+dist/assets/overpass-cyrillic-ext-800-normal-hx3cL3ZN.woff     9.13 kB
+dist/assets/overpass-cyrillic-ext-700-normal-BKlBpuxy.woff     9.14 kB
+dist/assets/overpass-cyrillic-600-normal-B-hc8bdn.woff2       11.07 kB
+dist/assets/overpass-cyrillic-800-normal-CP6RWG8X.woff2       11.11 kB
+dist/assets/overpass-cyrillic-700-normal-BjZUDJrT.woff2       11.13 kB
+dist/assets/overpass-cyrillic-800-normal-PJW4A9xW.woff        14.01 kB
+dist/assets/overpass-cyrillic-600-normal-CXB2Mrig.woff        14.08 kB
+dist/assets/overpass-cyrillic-700-normal-HIXpUAjV.woff        14.10 kB
+dist/assets/overpass-latin-700-normal-CQX2QTgM.woff2          17.52 kB
+dist/assets/overpass-latin-600-normal-25RhTNCi.woff2          17.54 kB
+dist/assets/overpass-latin-800-normal-Bzx_XP5l.woff2          17.57 kB
+dist/assets/overpass-latin-ext-800-normal-DZ60AB77.woff2      20.64 kB
+dist/assets/overpass-latin-ext-600-normal-Cyj4Nio0.woff2      20.67 kB
+dist/assets/overpass-latin-ext-700-normal-CF2GN6rW.woff2      20.72 kB
+dist/assets/overpass-latin-600-normal-DhYQrzaY.woff           21.54 kB
+dist/assets/overpass-latin-700-normal-BjBIVHw1.woff           21.56 kB
+dist/assets/overpass-latin-800-normal-D6-q4f0l.woff           21.62 kB
+dist/assets/overpass-latin-ext-700-normal-cssK-iBQ.woff       27.33 kB
+dist/assets/overpass-latin-ext-600-normal-DQKKMGzp.woff       27.37 kB
+dist/assets/overpass-latin-ext-800-normal-D6WKWGNs.woff       27.39 kB
+dist/assets/leaflet-CIGW-MKW.css                              15.61 kB  gzip:  6.46 kB
+dist/assets/index-CtjUDDME.css                                34.44 kB  gzip:  7.02 kB
+dist/assets/leaflet-src-DTmlu4rB.js                          150.16 kB  gzip: 43.59 kB
+dist/assets/index-DCF9UOLF.js                                208.88 kB  gzip: 68.20 kB
+ built in 1.15s
+
