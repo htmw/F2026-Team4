@@ -1,0 +1,18 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.11.17, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\pravi\Downloads\F2026-Team4-main (9)\F2026-Team4-main\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\pravi\Downloads\F2026-Team4-main (9)\F2026-Team4-main
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 7 items
+
+ingest/tests/test_quality.py::test_plan_stats_counts_what_the_traveler_sees PASSED [ 14%]
+ingest/tests/test_quality.py::test_city_stats_measures_the_walk_to_transit PASSED [ 28%]
+ingest/tests/test_quality.py::test_a_city_without_stop_data_says_so PASSED [ 42%]
+ingest/tests/test_quality.py::test_measure_and_render PASSED             [ 57%]
+ingest/tests/test_quality.py::test_the_summary_line_matches_the_results PASSED [ 71%]
+ingest/tests/test_quality.py::test_downloaded_means_the_city_was_written_during_this_load_not_that_it_was_slow PASSED [ 85%]
+ingest/tests/test_quality.py::test_the_report_names_where_each_city_came_from PASSED [100%]
+
+============================== 7 passed in 0.48s ==============================
+
