@@ -27,6 +27,7 @@ CityNotAvailable, so the API can say so instead of quietly planning a trip somew
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import threading
@@ -45,6 +46,8 @@ from .matrix import travel_legs as _travel_legs
 from .overpass import QueryTooHeavy
 from .pipeline import run_city
 from .to_place import normalize_name, with_estimates
+
+log = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 CITIES_DIR = ROOT / "data" / "cities"
@@ -324,11 +327,13 @@ def load_city(name: str | None) -> CityData:
 weather_get = requests.get
 
 
-def trip_weather(lat: float, lon: float, start: str, end: str) -> dict[str, dict]:
-    """{date: weather summary} for the trip, or {} when there is no forecast to use.
+def trip_weather(lat: float, lon: float, start: str, end: str) -> dict[str, dict] | None:
+    """{date: weather summary} for the trip; {} when there is no forecast to use; None when
+    the forecast services could not be reached.
 
-    A trip more than about 16 days away has no forecast yet, and a forecast service that
-    cannot be reached must never stop a plan, so both simply give no weather.
+    A trip more than about 16 days away has no forecast yet ({}). A forecast service that
+    cannot be reached must never stop a plan, so that also gives no weather, but as None,
+    so the planner can tell the traveler instead of leaving the days silently bare.
     WANDERWISE_WEATHER=0 turns it off (the test suite does).
     """
     if os.environ.get("WANDERWISE_WEATHER", "1") == "0":
@@ -337,8 +342,9 @@ def trip_weather(lat: float, lon: float, start: str, end: str) -> dict[str, dict
 
     try:
         forecast = daily_forecast(lat, lon, start, end, CACHE_DIR, get=weather_get)
-    except (requests.RequestException, RuntimeError, ValueError, KeyError, TypeError):
-        return {}
+    except (requests.RequestException, RuntimeError, ValueError, KeyError, TypeError) as err:
+        log.warning("No weather for %s..%s at %.2f,%.2f: %s", start, end, lat, lon, err)
+        return None
     return for_plan(forecast)
 
 

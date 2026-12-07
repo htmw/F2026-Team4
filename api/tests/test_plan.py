@@ -104,3 +104,42 @@ def test_single_day_trip_is_handled():
     )
     assert validate("itinerary", itinerary) == []
     assert len(itinerary["days"]) == 1
+
+
+def _lisbon_body() -> dict:
+    return {
+        "profile": _sample_profile(),
+        "destination": {"name": "Lisbon", "country": "PT", "lat": 38.72, "lon": -9.14},
+        "start_date": "2026-10-01",
+        "end_date": "2026-10-02",
+    }
+
+
+WEATHER_NOTE = "The weather forecast could not be loaded right now"
+
+
+def test_plan_says_so_when_no_forecast_service_answers(monkeypatch, tmp_path):
+    """Live on Render, Open-Meteo answered 429 and the days were silently bare (US-11)."""
+    import requests
+
+    from ingest import catalog
+
+    def down(*a, **kw):
+        raise requests.ConnectionError("no forecast service")
+
+    monkeypatch.setenv("WANDERWISE_WEATHER", "1")
+    monkeypatch.setattr(catalog, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(catalog, "weather_get", down)
+
+    resp = client.post("/plan", json=_lisbon_body())
+
+    assert resp.status_code == 200, "no forecast never stops a plan"
+    itinerary = resp.json()
+    assert all("weather" not in day for day in itinerary["days"])
+    assert any(w.startswith(WEATHER_NOTE) for w in itinerary["warnings"])
+    assert validate("itinerary", itinerary) == []
+
+
+def test_plan_has_no_weather_note_when_weather_is_off():
+    itinerary = client.post("/plan", json=_lisbon_body()).json()
+    assert not any(w.startswith(WEATHER_NOTE) for w in itinerary["warnings"])

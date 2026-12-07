@@ -768,6 +768,9 @@ def plan_itinerary(
     if country:
         dest["country"] = country
 
+    # None means the forecast services could not be reached (not just a trip too far away).
+    forecast = trip_weather(dest["lat"], dest["lon"], start_date, end_date)
+
     itinerary = schedule(
         places=city_data.places,
         profile=profile,
@@ -781,7 +784,7 @@ def plan_itinerary(
         # (models/ranker.txt); otherwise get_scorer() is None and the rule score is used.
         scorer=get_scorer(),
         # The forecast for the trip days, when it reaches that far (about 16 days).
-        weather=trip_weather(dest["lat"], dest["lon"], start_date, end_date),
+        weather=forecast,
         must_visit_on=must_visit_on,
         # Days the traveler did not touch stay exactly as they were.
         keep_days=keep_days,
@@ -801,6 +804,12 @@ def plan_itinerary(
                 item["description_source"] = about["source"]
                 if about.get("website"):
                     item["website"] = about["website"]
+
+    if forecast is None:
+        itinerary["warnings"].append(
+            "The weather forecast could not be loaded right now, so these days are planned "
+            "without it."
+        )
 
     if city_data.source == "fixture":
         itinerary["warnings"].append(
