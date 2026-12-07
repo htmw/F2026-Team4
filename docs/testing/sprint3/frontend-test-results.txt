@@ -1,0 +1,30 @@
+﻿
+> wanderwise-web@0.0.1 test
+> vitest run --run
+
+
+ RUN  v2.1.9 C:/Users/pravi/Downloads/F2026-Team4-main (9)/F2026-Team4-main/web
+
+  src/links.test.ts (9 tests) 10ms
+  src/currency.test.ts (3 tests) 6ms
+  src/api.test.ts (6 tests) 6ms
+  src/calendar.test.ts (4 tests) 8ms
+  src/format.test.ts (15 tests) 59ms
+  src/route.test.ts (4 tests) 8ms
+  src/savedTrips.test.ts (5 tests) 25ms
+  src/auth.test.ts (9 tests) 144ms
+  src/DescribeTrip.test.tsx (3 tests) 118ms
+  src/DayMap.test.tsx (5 tests) 137ms
+  src/SharedTrip.test.tsx (4 tests) 259ms
+  src/LoginPage.test.tsx (8 tests) 366ms
+  src/StopSuggestions.test.tsx (10 tests) 389ms
+  src/ItineraryView.test.tsx (24 tests) 484ms
+  src/PreferenceForm.test.tsx (8 tests) 989ms
+    PreferenceForm > switches the budget to the city's currency and asks for a new amount 457ms
+
+ Test Files  15 passed (15)
+      Tests  117 passed (117)
+   Start at  14:02:16
+   Duration  3.92s (transform 983ms, setup 0ms, collect 5.70s, tests 3.01s, environment 13.95s, prepare 3.97s)
+
+
