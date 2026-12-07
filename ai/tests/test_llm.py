@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import requests
 
-from ai.llm import LLMError, LLMUnavailable, OllamaLLM, get_llm
+from ai.llm import GroqLLM, LLMError, LLMUnavailable, OllamaLLM, get_llm
 
 
 class FakeResponse:
@@ -86,6 +86,65 @@ def test_unexpected_body_is_an_llm_error():
     llm = OllamaLLM(post=lambda *a, **k: FakeResponse(200, payload={"oops": True}))
     with pytest.raises(LLMError, match="Unexpected response"):
         llm.chat([])
+
+
+def _groq_ok(content='{"a": 1}'):
+    return FakeResponse(payload={"choices": [{"message": {"content": content}}]})
+
+
+def test_groq_sends_an_authorized_json_request():
+    sent = {}
+
+    def post(url, *, json, headers, timeout):
+        sent.update(url=url, body=json, headers=headers)
+        return _groq_ok()
+
+    llm = GroqLLM(
+        "llama-3.1-8b-instant", "https://api.groq.com/openai/v1/", api_key="sk-x", post=post
+    )
+    out = llm.chat([{"role": "user", "content": "hi"}], schema={"type": "object"})
+
+    assert out == '{"a": 1}'
+    assert sent["url"] == "https://api.groq.com/openai/v1/chat/completions"
+    assert sent["headers"]["Authorization"] == "Bearer sk-x"
+    assert sent["body"]["model"] == "llama-3.1-8b-instant"
+    assert sent["body"]["response_format"] == {"type": "json_object"}
+    assert sent["body"]["temperature"] == 0
+
+
+def test_groq_bad_key_is_unavailable():
+    llm = GroqLLM(api_key="bad", post=lambda *a, **k: FakeResponse(401, text="invalid api key"))
+    with pytest.raises(LLMUnavailable, match="GROQ_API_KEY"):
+        llm.chat([])
+
+
+def test_groq_server_error_is_an_llm_error():
+    llm = GroqLLM(api_key="sk-x", post=lambda *a, **k: FakeResponse(500, text="boom"))
+    with pytest.raises(LLMError) as err:
+        llm.chat([])
+    assert not isinstance(err.value, LLMUnavailable)
+
+
+def test_groq_unexpected_body_is_an_llm_error():
+    llm = GroqLLM(api_key="sk-x", post=lambda *a, **k: FakeResponse(200, payload={"oops": True}))
+    with pytest.raises(LLMError, match="Unexpected response"):
+        llm.chat([])
+
+
+def test_get_llm_selects_groq_with_a_key(monkeypatch):
+    monkeypatch.setenv("WANDERWISE_LLM_PROVIDER", "groq")
+    monkeypatch.setenv("WANDERWISE_LLM_MODEL", "llama-3.3-70b-versatile")
+    monkeypatch.setenv("GROQ_API_KEY", "sk-test")
+    llm = get_llm()
+    assert isinstance(llm, GroqLLM)
+    assert (llm.model, llm.api_key) == ("llama-3.3-70b-versatile", "sk-test")
+
+
+def test_get_llm_groq_without_a_key_is_unavailable(monkeypatch):
+    monkeypatch.setenv("WANDERWISE_LLM_PROVIDER", "groq")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    with pytest.raises(LLMUnavailable, match="GROQ_API_KEY"):
+        get_llm()
 
 
 def test_get_llm_reads_the_environment(monkeypatch):

@@ -64,6 +64,9 @@ class PlanRequest(BaseModel):
 class Feedback(BaseModel):
     accepted: list[str] = []
     rejected: list[str] = []
+    # The day an added place is for (YYYY-MM-DD). With it, only that day is re-planned;
+    # without it, an add or an undo re-plans the whole trip.
+    date: str | None = None
 
 
 class ProfileText(BaseModel):
@@ -109,6 +112,7 @@ def _build_itinerary(
     request: dict[str, Any],
     trip_id: str | None = None,
     must_visit_on: dict[str, str] | None = None,
+    keep_days: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     try:
         itinerary = plan_itinerary(
@@ -118,6 +122,7 @@ def _build_itinerary(
             request["end_date"],
             trip_id=trip_id,
             must_visit_on=must_visit_on,
+            keep_days=keep_days,
         )
     except CityNotAvailable as exc:  # CityFetchFailed is a CityNotAvailable too
         raise _city_errors(exc) from exc
@@ -156,6 +161,25 @@ def _swap_days(itinerary: dict[str, Any], feedback: Feedback) -> dict[str, str]:
         None,
     )
     return {pid: day for pid in feedback.accepted} if day else {}
+
+
+def _days_to_replan(itinerary: dict[str, Any], feedback: Feedback) -> set[str] | None:
+    """The days this feedback changes, or None to re-plan the whole trip.
+
+    A removed or swapped-out stop changes its own day; an add changes the day it names.
+    Every other day stays exactly as the traveler saw it. An add or an undo without a day
+    gives no day to aim at, so the whole trip is re-planned as before.
+    """
+    day_of = {
+        item["place_id"]: day["date"]
+        for day in itinerary.get("days", []) for item in day["items"]
+    }
+    days = {day_of[pid] for pid in feedback.rejected if pid in day_of}
+    if feedback.date:
+        days.add(feedback.date)
+    elif feedback.accepted and not days:
+        return None
+    return days or None
 
 
 @app.get("/health")
@@ -203,6 +227,9 @@ def give_feedback(trip_id: str, feedback: Feedback) -> dict[str, Any]:
     an undone removal) are must-visit: the optimizer schedules each one where it fits, and
     on a swap, on the day of the stop it replaces when there is room. One that fits nowhere
     is named in the itinerary's warnings.
+
+    Only the days the feedback touches are re-planned: the day of a removed or swapped
+    stop, or the `date` an added place is for. The other days stay exactly as they were.
     """
     both = set(feedback.accepted) & set(feedback.rejected)
     if both:
@@ -210,16 +237,33 @@ def give_feedback(trip_id: str, feedback: Feedback) -> dict[str, Any]:
             status_code=422,
             detail=f"A place can't be both accepted and rejected: {sorted(both)}",
         )
+    if feedback.date is not None and not _is_iso_date(feedback.date):
+        raise HTTPException(status_code=422, detail="date must be YYYY-MM-DD.")
 
     trip = _load_trip(trip_id)
     request = trip["request"]
     profile = request["profile"]
     profile["feedback"] = _merge_feedback(profile.get("feedback", {}), feedback)
 
-    # TODO(optimizer): re-optimize only the affected days, keeping the rest of the trip as
-    # it was. Until then the whole trip is re-planned from scratch.
-    must_visit_on = _swap_days(trip["itinerary"], feedback)
-    itinerary = _build_itinerary(request, trip_id=trip_id, must_visit_on=must_visit_on)
+    previous = trip["itinerary"]
+    must_visit_on = _swap_days(previous, feedback)
+    if feedback.date:
+        must_visit_on.update({pid: feedback.date for pid in feedback.accepted})
+    replan = _days_to_replan(previous, feedback)
+    keep_days = (
+        {d["date"]: d["items"] for d in previous["days"] if d["date"] not in replan}
+        if replan is not None else None
+    )
+    # On a re-planned day, the stops the traveler did not remove stay on it; only the gap
+    # is filled (and the order may change to fit the new stop).
+    for day in previous["days"] if replan is not None else []:
+        if day["date"] in replan:
+            for item in day["items"]:
+                if item["place_id"] not in feedback.rejected:
+                    must_visit_on.setdefault(item["place_id"], day["date"])
+    itinerary = _build_itinerary(
+        request, trip_id=trip_id, must_visit_on=must_visit_on, keep_days=keep_days
+    )
     store.save(trip_id, request, itinerary)
     return itinerary
 
