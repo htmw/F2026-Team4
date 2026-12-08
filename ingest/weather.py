@@ -18,8 +18,10 @@ import json
 import logging
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
+from functools import cache
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -212,7 +214,7 @@ def _fetch_met_no(lat: float, lon: float, get) -> dict:
         timeout=20,
     )
     resp.raise_for_status()
-    return met_no_daily(resp.json(), lon)
+    return met_no_daily(resp.json(), lat, lon)
 
 
 def _met_code(symbol: str | None) -> int | None:
@@ -224,22 +226,40 @@ def _met_code(symbol: str | None) -> int | None:
     return None
 
 
-def met_no_daily(payload: dict, lon: float) -> dict:
+@cache
+def _zone_finder():
+    from timezonefinder import TimezoneFinder
+
+    return TimezoneFinder()
+
+
+def local_zone(lat: float, lon: float) -> tzinfo:
+    """The place's real time zone (Europe/Madrid, Asia/Tokyo, ...), found offline from its
+    coordinates, so summer time and zones that do not follow longitude (Spain, China) come
+    out right. Only out at sea, where there is no zone, is it guessed from the longitude.
+    """
+    name = _zone_finder().timezone_at(lat=lat, lng=lon)
+    if name:
+        return ZoneInfo(name)
+    return timezone(timedelta(hours=round(lon / 15)))
+
+
+def met_no_daily(payload: dict, lat: float, lon: float) -> dict:
     """MET Norway's hourly and 6-hourly steps, as one Open-Meteo style row per local day.
 
-    MET Norway answers in UTC. The local day is taken from the longitude (15 degrees an
-    hour), which is close enough to sort hours into days without a time-zone database.
+    MET Norway answers in UTC; each step is moved to the place's own time zone before it
+    is sorted into a day.
     Rain is summed from the hourly steps while they last, then from the 6-hour ones, so no
     hour is counted twice. The day's sky is its worst step (a WMO code is higher the
     wetter it is), the same way Open-Meteo picks a daily weather code.
     """
     steps = payload["properties"]["timeseries"]
-    offset = timedelta(hours=round(lon / 15))
+    zone = local_zone(lat, lon)
     days: dict[str, dict] = defaultdict(
         lambda: {"codes": [], "probs": [], "rain": 0.0, "temps": [], "has_rain": False}
     )
     for step in steps:
-        when = datetime.fromisoformat(step["time"].replace("Z", "+00:00")) + offset
+        when = datetime.fromisoformat(step["time"].replace("Z", "+00:00")).astimezone(zone)
         day = days[when.date().isoformat()]
         data = step.get("data", {})
         temp = data.get("instant", {}).get("details", {}).get("air_temperature")

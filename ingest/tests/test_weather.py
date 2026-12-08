@@ -154,7 +154,7 @@ def _met_step(time, symbol, rain_1h=None, rain_6h=None, temp=None, prob=None):
 MET_PAYLOAD = {
     "properties": {
         "timeseries": [
-            # Rome is UTC+1 by longitude: 23:00Z on the 8th is already the 9th there.
+            # Rome is UTC+1 in November: 23:00Z on the 8th is already the 9th there.
             _met_step("2026-11-08T23:00:00Z", "clearsky_night", rain_1h=0.0, rain_6h=0.0, temp=9.0),
             _met_step("2026-11-09T10:00:00Z", "fair_day", rain_1h=0.0, rain_6h=0.0, temp=18.0),
             # Hourly steps carry the rain while they last; their 6-hour sums must not be added too.
@@ -185,7 +185,7 @@ class _MetAnswer:
 def test_met_norway_steps_become_one_row_per_local_day():
     from ingest.weather import _parse, met_no_daily
 
-    days = _parse(met_no_daily(MET_PAYLOAD, lon=12.48))
+    days = _parse(met_no_daily(MET_PAYLOAD, lat=41.89, lon=12.48))
 
     assert list(days) == ["2026-11-09", "2026-11-10", "2026-11-11"]
     assert days["2026-11-09"].weather_code == 1 and days["2026-11-09"].temp_min_c == 9.0
@@ -194,6 +194,29 @@ def test_met_norway_steps_become_one_row_per_local_day():
     assert days["2026-11-10"].rain_probability == 90 and days["2026-11-10"].rainy
     assert days["2026-11-11"].weather_code == 3 and days["2026-11-11"].precipitation_mm == 0.4
     assert days["2026-11-11"].rain_probability is None, "outside the Nordics: no chance given"
+
+
+def test_met_norway_days_follow_the_real_time_zone_not_the_longitude():
+    """Madrid sits on longitude -3.7 (UTC+0 by the map) but keeps UTC+2 in summer, so
+    23:00Z on 1 July is already 2 July there. Guessing from longitude put it on 1 July."""
+    from ingest.weather import met_no_daily
+
+    late = {"properties": {"timeseries": [_met_step("2026-07-01T23:00:00Z", "fair_day")]}}
+    assert met_no_daily(late, lat=40.42, lon=-3.70)["daily"]["time"] == ["2026-07-02"]
+    # Rome in summer is UTC+2, not the UTC+1 its longitude suggests.
+    early = {"properties": {"timeseries": [_met_step("2026-07-01T22:30:00Z", "fair_day")]}}
+    assert met_no_daily(early, lat=41.89, lon=12.48)["daily"]["time"] == ["2026-07-02"]
+
+
+def test_local_zone_is_the_named_zone_on_land_and_a_guess_at_sea():
+    from datetime import datetime
+
+    from ingest.weather import local_zone
+
+    assert str(local_zone(35.01, 135.77)) == "Asia/Tokyo"
+    assert str(local_zone(40.42, -3.70)) == "Europe/Madrid"
+    at_sea = local_zone(0.0, -150.0)
+    assert at_sea.utcoffset(datetime(2026, 7, 1)).total_seconds() == -10 * 3600
 
 
 def test_met_norway_answers_when_open_meteo_refuses(tmp_path):
