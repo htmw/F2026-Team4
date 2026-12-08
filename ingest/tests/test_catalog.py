@@ -219,7 +219,8 @@ def test_trip_weather_is_off_in_tests_and_never_breaks_a_plan(monkeypatch, tmp_p
         raise requests.ConnectionError("no forecast service")
 
     monkeypatch.setattr(catalog, "weather_get", down)
-    assert catalog.trip_weather(41.9, 12.5, "2026-11-09", "2026-11-10") == {}
+    # None, not {}: the planner tells the traveler the forecast could not be loaded.
+    assert catalog.trip_weather(41.9, 12.5, "2026-11-09", "2026-11-10") is None
 
 
 def test_trip_weather_gives_each_day_its_forecast(monkeypatch, tmp_path):

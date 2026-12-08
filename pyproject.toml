@@ -12,6 +12,8 @@ dependencies = [
     "lightgbm>=4.7.0",
     "numpy>=2.4.6",
     "requests>=2.34.2",
+    "timezonefinder>=9.0.0",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]
