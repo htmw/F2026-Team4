@@ -40,7 +40,7 @@ import requests
 
 from .cache import slugify
 from .describe import without_pronunciation
-from .geocode import GeocodeError, bbox_span_km, geocode
+from .geocode import GeocodeError, bbox_span_km, geocode, why
 from .matrix import TravelModel
 from .matrix import travel_legs as _travel_legs
 from .overpass import QueryTooHeavy
@@ -223,7 +223,10 @@ def fetch_live(name: str) -> Path:
         except GeocodeError as exc:
             raise CityNotAvailable(_not_a_city(name) or str(exc)) from exc
         except requests.RequestException as exc:
-            raise CityFetchFailed(f"Could not reach OpenStreetMap to look up {name!r}.") from exc
+            log.warning("City lookup failed for %r: %s", name, exc)
+            raise CityFetchFailed(
+                f"Could not reach OpenStreetMap to look up {name!r} ({why(exc)})."
+            ) from exc
         if geo.kind in NOT_A_CITY and max(bbox_span_km(geo.bbox)) > CITY_STATE_MAX_KM:
             raise CityNotAvailable(f"{name!r} is a {geo.kind}, not a city. Pick a city in it.")
 

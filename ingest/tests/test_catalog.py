@@ -255,3 +255,17 @@ def test_saved_wikipedia_text_is_shown_without_its_pronunciation():
     assert not [t for t in wiki if "ə" in t or "pronunc" in t.lower()]
     colosseum = next(t for t in wiki if t.startswith("The Colosseum"))
     assert colosseum.startswith("The Colosseum (Italian: Colosseo) is ")
+
+
+def test_lookup_failure_says_why(monkeypatch, tmp_path):
+    monkeypatch.setenv("WANDERWISE_LIVE_INGEST", "1")
+    monkeypatch.setattr(catalog, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(catalog, "LIVE_DIR", tmp_path / "live")
+
+    def down(*a, **kw):
+        raise requests.ConnectionError("offline")
+
+    monkeypatch.setattr(catalog, "http_get", down)
+    reason = r"look up 'Atlantis Town' \(ConnectionError\)"
+    with pytest.raises(catalog.CityFetchFailed, match=reason):
+        catalog.load_city("Atlantis Town")

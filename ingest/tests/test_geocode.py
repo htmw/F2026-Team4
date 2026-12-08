@@ -85,3 +85,124 @@ def test_missing_address_gives_empty_country_fields(tmp_path, italy_response):
 
     assert result.country == ""
     assert result.country_name == ""
+
+
+# ---- Photon backup (Nominatim refuses shared cloud hosts such as Render's free plan) ------
+
+import requests  # noqa: E402
+
+RÖTHENBACH = {  # Photon's real answer, Dec 2026
+    "type": "Feature",
+    "properties": {
+        "osm_key": "place",
+        "osm_value": "village",
+        "type": "city",
+        "name": "Röthenbach im Emmental",
+        "county": "Emmental administrative district",
+        "state": "Bern",
+        "country": "Switzerland",
+        "countrycode": "CH",
+        "extent": [7.70847, 46.8895895, 7.8253972, 46.8010253],  # west, north, east, south
+    },
+    "geometry": {"type": "Point", "coordinates": [7.7435504, 46.8536951]},
+}
+
+
+class _Refused:
+    status_code = 403
+
+    def raise_for_status(self):
+        raise requests.HTTPError("403 Forbidden", response=self)
+
+
+def _photon_answer(features):
+    class Answer:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"type": "FeatureCollection", "features": features}
+
+    return Answer()
+
+
+def test_photon_answers_when_nominatim_refuses(tmp_path):
+    asked = []
+
+    def get(url, params, headers, timeout):
+        asked.append((url, params))
+        return _photon_answer([RÖTHENBACH]) if "photon" in url else _Refused()
+
+    geo = geocode("Röthenbach im Emmental, Switzerland", tmp_path, get=get, max_span_km=None)
+
+    assert "nominatim" in asked[0][0] and "photon" in asked[1][0]
+    assert asked[1][1]["layer"] == "city", "settlements only, as with Nominatim"
+    assert geo.name == "Röthenbach im Emmental"
+    assert (geo.country, geo.country_name) == ("CH", "Switzerland")
+    assert geo.kind == "village"
+    assert geo.bbox == (46.8010253, 7.70847, 46.8895895, 7.8253972), "south, west, north, east"
+    assert (geo.lat, geo.lon) == (46.8536951, 7.7435504)
+
+    # Cached like a Nominatim answer: no new request for the same city.
+    geocode("Röthenbach im Emmental, Switzerland", tmp_path, get=get, max_span_km=None)
+    assert len(asked) == 2
+
+
+def test_open_search_on_photon_finds_countries(tmp_path):
+    japan = {
+        "properties": {
+            "osm_key": "place",
+            "osm_value": "country",
+            "type": "country",
+            "name": "Japan",
+            "countrycode": "JP",
+            "country": "Japan",
+            "extent": [122.7, 45.7, 154.2, 20.2],
+        },
+        "geometry": {"coordinates": [139.2, 36.6]},
+    }
+    seen = []
+
+    def get(url, params, headers, timeout):
+        seen.append(params)
+        return _photon_answer([japan]) if "photon" in url else _Refused()
+
+    geo = geocode("japan", tmp_path, get=get, max_span_km=None, settlements_only=False)
+    assert geo.kind == "country", "so the app can say 'japan is a country, not a city'"
+    assert "layer" not in seen[1]
+
+
+def test_nothing_found_on_photon_is_not_a_city(tmp_path):
+    def get(url, params, headers, timeout):
+        return _photon_answer([]) if "photon" in url else _Refused()
+
+    with pytest.raises(GeocodeError):
+        geocode("Qwxzvillage", tmp_path, get=get)
+
+
+def test_both_services_down_is_a_request_error(tmp_path):
+    def get(url, params, headers, timeout):
+        raise requests.ConnectionError("offline")
+
+    with pytest.raises(requests.RequestException):
+        geocode("Berlin", tmp_path, get=get)
+
+
+def test_a_point_without_an_area_gets_a_small_box():
+    from ingest.geocode import photon_to_nominatim
+
+    point = {
+        "properties": {"osm_key": "place", "osm_value": "hamlet", "name": "Tiny"},
+        "geometry": {"coordinates": [10.0, 50.0]},
+    }
+    r = photon_to_nominatim(point)
+    south, north, west, east = (float(v) for v in r["boundingbox"])
+    assert south < 50.0 < north and west < 10.0 < east
+    assert r["address"]["country_code"] == "" and r["addresstype"] == "hamlet"
+
+
+def test_why_names_the_refusal():
+    from ingest.geocode import why
+
+    assert why(requests.HTTPError("x", response=_Refused())) == "HTTP 403"
+    assert why(requests.ConnectionError("offline")) == "ConnectionError"
