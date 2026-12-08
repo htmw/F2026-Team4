@@ -27,6 +27,7 @@ CityNotAvailable, so the API can say so instead of quietly planning a trip somew
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import threading
@@ -39,12 +40,14 @@ import requests
 
 from .cache import slugify
 from .describe import without_pronunciation
-from .geocode import GeocodeError, bbox_span_km, geocode
+from .geocode import GeocodeError, bbox_span_km, geocode, why
 from .matrix import TravelModel
 from .matrix import travel_legs as _travel_legs
 from .overpass import QueryTooHeavy
 from .pipeline import run_city
 from .to_place import normalize_name, with_estimates
+
+log = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 CITIES_DIR = ROOT / "data" / "cities"
@@ -220,7 +223,10 @@ def fetch_live(name: str) -> Path:
         except GeocodeError as exc:
             raise CityNotAvailable(_not_a_city(name) or str(exc)) from exc
         except requests.RequestException as exc:
-            raise CityFetchFailed(f"Could not reach OpenStreetMap to look up {name!r}.") from exc
+            log.warning("City lookup failed for %r: %s", name, exc)
+            raise CityFetchFailed(
+                f"Could not reach OpenStreetMap to look up {name!r} ({why(exc)})."
+            ) from exc
         if geo.kind in NOT_A_CITY and max(bbox_span_km(geo.bbox)) > CITY_STATE_MAX_KM:
             raise CityNotAvailable(f"{name!r} is a {geo.kind}, not a city. Pick a city in it.")
 

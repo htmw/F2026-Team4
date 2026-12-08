@@ -254,3 +254,25 @@ def test_saved_wikipedia_text_is_shown_without_its_pronunciation():
     assert not [t for t in wiki if "ə" in t or "pronunc" in t.lower()]
     colosseum = next(t for t in wiki if t.startswith("The Colosseum"))
     assert colosseum.startswith("The Colosseum (Italian: Colosseo) is ")
+
+
+def test_berlin_is_saved_in_the_repo_so_it_plans_without_the_network():
+    """Live on Render every new city failed: Berlin (the User Manual's example) is saved."""
+    for typed in ("Berlin", "Berlin, Germany", "berlin"):
+        city = catalog.load_city(typed)
+        assert city.source == "snapshot" and city.name == "Berlin", typed
+    assert len(catalog.load_city("Berlin").places) > 1000
+
+
+def test_lookup_failure_says_why(monkeypatch, tmp_path):
+    monkeypatch.setenv("WANDERWISE_LIVE_INGEST", "1")
+    monkeypatch.setattr(catalog, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(catalog, "LIVE_DIR", tmp_path / "live")
+
+    def down(*a, **kw):
+        raise requests.ConnectionError("offline")
+
+    monkeypatch.setattr(catalog, "http_get", down)
+    reason = r"look up 'Atlantis Town' \(ConnectionError\)"
+    with pytest.raises(catalog.CityFetchFailed, match=reason):
+        catalog.load_city("Atlantis Town")

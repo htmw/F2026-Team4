@@ -1,7 +1,14 @@
-"""City name -> destination + bounding box, via Nominatim. Cached per city."""
+"""City name -> destination + bounding box, via Nominatim. Cached per city.
+
+Nominatim's free service refuses shared cloud hosts (Render's free plan got "Could not reach
+OpenStreetMap" for every new city), so when it cannot be reached, Photon (photon.komoot.io,
+also free, no key, built on the same OpenStreetMap data) answers instead. Its answer is
+turned into Nominatim's shape, so the cache and everything after it stay the same.
+"""
 
 from __future__ import annotations
 
+import logging
 import math
 import os
 from dataclasses import dataclass
@@ -12,6 +19,9 @@ import requests
 from .cache import load_cached, slugify, store
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+PHOTON_URL = "https://photon.komoot.io/api/"
+
+log = logging.getLogger(__name__)
 
 # Nominatim's policy requires an identifying User-Agent.
 # Put your contact in the environment variable.
@@ -109,23 +119,12 @@ def geocode(
     wrapper = None if refresh else load_cached(path, key)
 
     if wrapper is None:
-        resp = get(
-            NOMINATIM_URL,
-            params={
-                "q": query,
-                "format": "jsonv2",
-                "addressdetails": 1,
-                "limit": 1,
-                **feature,
-            },
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept-Language": "en",
-            },
-            timeout=30,
-        )
-        resp.raise_for_status()
-        wrapper = store(path, key, resp.json())
+        try:
+            results = _nominatim(query, get, feature)
+        except requests.RequestException as err:
+            log.warning("Nominatim failed for %r (%s); asking Photon instead", query, why(err))
+            results = _photon(query, get, settlements_only)
+        wrapper = store(path, key, results)
 
     results = wrapper["payload"]
 
@@ -157,3 +156,61 @@ def geocode(
         country_name=address.get("country") or "",
         kind=r.get("addresstype") or "",
     )
+
+
+def why(err: Exception) -> str:
+    """A few words on why a request failed: "HTTP 403", "HTTP 429", "ConnectionError"..."""
+    response = getattr(err, "response", None)
+    if response is not None and getattr(response, "status_code", None):
+        return f"HTTP {response.status_code}"
+    return type(err).__name__
+
+
+def _nominatim(query: str, get, feature: dict) -> list[dict]:
+    resp = get(
+        NOMINATIM_URL,
+        params={"q": query, "format": "jsonv2", "addressdetails": 1, "limit": 1, **feature},
+        headers={"User-Agent": USER_AGENT, "Accept-Language": "en"},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+def _photon(query: str, get, settlements_only: bool) -> list[dict]:
+    """Photon's best match, as a one-item list in Nominatim's shape ([] when none)."""
+    params = {"q": query, "limit": 1, "lang": "en"}
+    if settlements_only:
+        params["layer"] = "city"  # cities, towns and villages, like featureType=settlement
+    resp = get(PHOTON_URL, params=params, headers={"User-Agent": USER_AGENT}, timeout=30)
+    resp.raise_for_status()
+    features = resp.json().get("features") or []
+    return [photon_to_nominatim(features[0])] if features else []
+
+
+def photon_to_nominatim(feature: dict) -> dict:
+    """One Photon (GeoJSON) feature as the Nominatim fields geocode() reads."""
+    props = feature.get("properties") or {}
+    lon, lat = feature["geometry"]["coordinates"][:2]
+    extent = props.get("extent")  # west, north, east, south
+    if extent:
+        west, north, east, south = extent
+    else:  # a point without an area: a small box, the walkable middle is cut from it anyway
+        south, north, west, east = lat - 0.01, lat + 0.01, lon - 0.01, lon + 0.01
+    name = props.get("name") or ""
+    parts = [name, props.get("county"), props.get("state"), props.get("country")]
+    # Nominatim's addresstype: "village", "city", "country", "state"...
+    kind = props.get("osm_value") if props.get("osm_key") == "place" else props.get("type")
+    return {
+        "name": name,
+        "lat": str(lat),
+        "lon": str(lon),
+        "boundingbox": [str(south), str(north), str(west), str(east)],
+        "address": {
+            "country_code": (props.get("countrycode") or "").lower(),
+            "country": props.get("country") or "",
+        },
+        "display_name": ", ".join(p for p in parts if p),
+        "addresstype": kind or "",
+        "source": "photon",
+    }
