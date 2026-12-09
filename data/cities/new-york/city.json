@@ -1,0 +1,28 @@
+{
+ "key": "new-york",
+ "name": "New York",
+ "country": "US",
+ "country_name": "United States",
+ "aliases": [
+  "New York",
+  "New York, US",
+  "New York, United States",
+  "New York City",
+  "NYC",
+  "New York, USA"
+ ],
+ "lat": 40.7127281,
+ "lon": -74.0060152,
+ "bbox": [
+  40.66781254125045,
+  -74.06527137885095,
+  40.75764365874955,
+  -73.94675902114903
+ ],
+ "bbox_source": "explicit",
+ "currency": "USD",
+ "places": 6981,
+ "built_at": "2026-11-18T18:25:19+00:00",
+ "curation": null,
+ "attribution": "Data (c) OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright"
+}

@@ -38,11 +38,11 @@ def _scheduled_ids(itinerary: dict) -> list[str]:
 
 
 def test_unknown_city_is_rejected_with_a_clear_message():
-    resp = client.post("/plan", json=_body({"name": "New York"}))
+    resp = client.post("/plan", json=_body({"name": "Lyon"}))
 
     assert resp.status_code == 422
     message = resp.json()["detail"]["destination_errors"][0]
-    assert "New York" in message
+    assert "Lyon" in message
     assert "Rome" in message
 
 

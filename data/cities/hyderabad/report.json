@@ -1,0 +1,85 @@
+{
+ "generated_at": "2026-11-18T18:24:41+00:00",
+ "query": "Hyderabad",
+ "destination": {
+  "name": "Hyderabad",
+  "country": "IN",
+  "lat": 17.360589,
+  "lon": 78.4740613
+ },
+ "bbox": [
+  17.31567344125045,
+  78.42700199205265,
+  17.405504558749552,
+  78.52112060794735
+ ],
+ "bbox_source": "explicit",
+ "currency_fallback": "INR",
+ "counts": {
+  "dropped_unmapped_category": 133,
+  "valid_records": 368,
+  "dropped_not_famous": 20,
+  "dropped_no_name": 22,
+  "dropped_global_chain": 3,
+  "dropped_outside_bbox": 2,
+  "dropped_extra_outlets": 8,
+  "places": 357,
+  "transit_stops": 133
+ },
+ "duplicates": {
+  "merged": 3,
+  "examples": [
+   {
+    "kept": "osm:node/6442886712",
+    "name": "kings colony park",
+    "dropped": [
+     "osm:relation/9535403"
+    ]
+   },
+   {
+    "kept": "osm:node/2935028739",
+    "name": "Badi Chowdi",
+    "dropped": [
+     "osm:node/5267717682"
+    ]
+   },
+   {
+    "kept": "osm:way/170860198",
+    "name": "Moazzam Jahi Market",
+    "dropped": [
+     "osm:way/207568787"
+    ]
+   }
+  ],
+  "long_structures": [],
+  "dropped_no_position": []
+ },
+ "hours_status": {
+  "absent": 332,
+  "parsed": 25
+ },
+ "cost_status": {
+  "typical_price": 208,
+  "default_free": 149
+ },
+ "categories": {
+  "restaurant": 114,
+  "park": 87,
+  "bar": 14,
+  "bakery": 27,
+  "monument": 15,
+  "cafe": 41,
+  "church": 7,
+  "shop": 20,
+  "neighborhood": 11,
+  "museum": 9,
+  "landmark": 6,
+  "castle": 3,
+  "garden": 3
+ },
+ "vocabulary_gaps": [
+  "day_trip"
+ ],
+ "curation": null,
+ "schema_error_samples": []
+}

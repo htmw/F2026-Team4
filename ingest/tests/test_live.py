@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from api.main import app
 from ingest import catalog
 from ingest.describe import WIKIDATA_API, WIKIPEDIA_API
-from ingest.overpass import ENDPOINTS, LIVE_TIMEOUT
+from ingest.overpass import CONNECT_TIMEOUT, ENDPOINTS, LIVE_TIMEOUT
 
 PORTO = {
     "name": "Porto",
@@ -171,7 +171,10 @@ def test_a_hanging_server_does_not_keep_the_traveler_waiting(osm, monkeypatch):
     monkeypatch.setattr(catalog, "http_post", hangs)
 
     assert plan("Porto").status_code == 503
-    assert tried == [(ENDPOINTS[0], LIVE_TIMEOUT)] * 3, "three tries, then a clear 503"
+    backups = [(url, (CONNECT_TIMEOUT, LIVE_TIMEOUT)) for url in ENDPOINTS[1:]]
+    assert tried == [(ENDPOINTS[0], LIVE_TIMEOUT)] * 3 + backups, (
+        "three tries of the main server, one of each backup, then a clear 503"
+    )
 
 
 def test_a_busy_main_server_is_tried_again_before_the_backup(osm, monkeypatch):

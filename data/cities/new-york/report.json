@@ -1,0 +1,144 @@
+{
+ "generated_at": "2026-11-18T18:25:19+00:00",
+ "query": "New York",
+ "destination": {
+  "name": "New York",
+  "country": "US",
+  "lat": 40.7127281,
+  "lon": -74.0060152
+ },
+ "bbox": [
+  40.66781254125045,
+  -74.06527137885095,
+  40.75764365874955,
+  -73.94675902114903
+ ],
+ "bbox_source": "explicit",
+ "currency_fallback": "USD",
+ "counts": {
+  "valid_records": 7617,
+  "dropped_unmapped_category": 2206,
+  "dropped_no_name": 689,
+  "dropped_not_famous": 126,
+  "dropped_global_chain": 124,
+  "dropped_always_closed": 6,
+  "dropped_no_english_name": 3,
+  "dropped_outside_bbox": 11,
+  "dropped_extra_outlets": 578,
+  "places": 6981,
+  "transit_stops": 2590
+ },
+ "duplicates": {
+  "merged": 58,
+  "examples": [
+   {
+    "kept": "osm:node/10859974155",
+    "name": "Marianne Boesky Gallery",
+    "dropped": [
+     "osm:node/10859974156"
+    ]
+   },
+   {
+    "kept": "osm:node/10859974159",
+    "name": "Gagosian",
+    "dropped": [
+     "osm:node/10873196741",
+     "osm:node/4470030189"
+    ]
+   },
+   {
+    "kept": "osm:node/10859974168",
+    "name": "Lisson Gallery",
+    "dropped": [
+     "osm:node/10859974169"
+    ]
+   },
+   {
+    "kept": "osm:node/10860703829",
+    "name": "Kasmin Gallery",
+    "dropped": [
+     "osm:node/10860703833"
+    ]
+   },
+   {
+    "kept": "osm:node/10861507198",
+    "name": "Pace Gallery",
+    "dropped": [
+     "osm:node/9470785217"
+    ]
+   },
+   {
+    "kept": "osm:node/10873196739",
+    "name": "Paula Cooper Gallery",
+    "dropped": [
+     "osm:node/368043670"
+    ]
+   },
+   {
+    "kept": "osm:way/147035202",
+    "name": "Duane Park",
+    "dropped": [
+     "osm:node/14264953151"
+    ]
+   },
+   {
+    "kept": "osm:node/13868328704",
+    "name": "Heytea",
+    "dropped": [
+     "osm:node/2550067150"
+    ]
+   },
+   {
+    "kept": "osm:node/10861418204",
+    "name": "Miles McEnery Gallery",
+    "dropped": [
+     "osm:node/10861543605",
+     "osm:node/10861543606"
+    ]
+   },
+   {
+    "kept": "osm:node/10861507195",
+    "name": "David Richard Gallery",
+    "dropped": [
+     "osm:node/10861507196"
+    ]
+   }
+  ],
+  "long_structures": [],
+  "dropped_no_position": []
+ },
+ "hours_status": {
+  "parsed": 3342,
+  "absent": 3639
+ },
+ "cost_status": {
+  "typical_price": 5628,
+  "default_free": 1318,
+  "fee_free": 35
+ },
+ "categories": {
+  "restaurant": 3099,
+  "bar": 1039,
+  "bakery": 155,
+  "gallery": 266,
+  "market": 1,
+  "cafe": 964,
+  "garden": 169,
+  "shop": 190,
+  "church": 411,
+  "park": 421,
+  "nightclub": 42,
+  "monument": 31,
+  "museum": 71,
+  "landmark": 66,
+  "neighborhood": 45,
+  "viewpoint": 1,
+  "castle": 4,
+  "beach": 6
+ },
+ "vocabulary_gaps": [
+  "day_trip"
+ ],
+ "curation": null,
+ "schema_error_samples": []
+}

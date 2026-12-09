@@ -1,0 +1,25 @@
+{
+ "key": "barcelona",
+ "name": "Barcelona",
+ "country": "ES",
+ "country_name": "Spain",
+ "aliases": [
+  "Barcelona",
+  "Barcelona, ES",
+  "Barcelona, Spain"
+ ],
+ "lat": 41.3825802,
+ "lon": 2.177073,
+ "bbox": [
+  41.33766464125045,
+  2.117210498756928,
+  41.42749575874955,
+  2.2369355012430723
+ ],
+ "bbox_source": "explicit",
+ "currency": "EUR",
+ "places": 7401,
+ "built_at": "2026-12-09T00:52:21+00:00",
+ "curation": null,
+ "attribution": "Data (c) OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright"
+}
