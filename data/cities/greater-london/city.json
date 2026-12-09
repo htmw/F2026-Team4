@@ -1,0 +1,30 @@
+{
+ "key": "greater-london",
+ "name": "Greater London",
+ "country": "GB",
+ "country_name": "United Kingdom",
+ "aliases": [
+  "Greater London",
+  "Greater London, GB",
+  "Greater London, United Kingdom",
+  "London, United Kingdom",
+  "London",
+  "London, UK",
+  "London, GB",
+  "London, England"
+ ],
+ "lat": 51.5074456,
+ "lon": -0.1277653,
+ "bbox": [
+  51.462530041250446,
+  -0.1999289015145936,
+  51.55236115874955,
+  -0.05560169848540639
+ ],
+ "bbox_source": "explicit",
+ "currency": "GBP",
+ "places": 9536,
+ "built_at": "2026-11-18T21:29:08+00:00",
+ "curation": null,
+ "attribution": "Data (c) OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright"
+}

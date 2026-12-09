@@ -1,0 +1,176 @@
+{
+ "generated_at": "2026-12-09T00:50:01+00:00",
+ "query": "Berlin, Germany",
+ "destination": {
+  "name": "Berlin",
+  "country": "DE",
+  "lat": 52.5173885,
+  "lon": 13.3951309
+ },
+ "bbox": [
+  52.47247294125045,
+  13.32131982997659,
+  52.562304058749554,
+  13.46894197002341
+ ],
+ "bbox_source": "explicit",
+ "currency_fallback": "EUR",
+ "counts": {
+  "dropped_unmapped_category": 7975,
+  "valid_records": 7728,
+  "dropped_no_english_name": 10,
+  "dropped_global_chain": 22,
+  "dropped_no_name": 89,
+  "dropped_not_famous": 119,
+  "dropped_always_closed": 12,
+  "dropped_school": 5,
+  "dropped_outside_bbox": 15,
+  "dropped_extra_outlets": 583,
+  "places": 7096,
+  "transit_stops": 2109
+ },
+ "duplicates": {
+  "merged": 49,
+  "examples": [
+   {
+    "kept": "osm:node/8888473363",
+    "name": "Tränenpalast",
+    "dropped": [
+     "osm:way/43173495"
+    ]
+   },
+   {
+    "kept": "osm:way/518071791",
+    "name": "Brandenburger Tor",
+    "dropped": [
+     "osm:relation/7288267"
+    ]
+   },
+   {
+    "kept": "osm:relation/2198410",
+    "name": "Kaiser-Wilhelm-Gedächtniskirche",
+    "dropped": [
+     "osm:way/15218371"
+    ]
+   },
+   {
+    "kept": "osm:node/429735547",
+    "name": "Clärchens Ballhaus",
+    "dropped": [
+     "osm:node/4558350909"
+    ]
+   },
+   {
+    "kept": "osm:node/2440682459",
+    "name": "spindler & klatt",
+    "dropped": [
+     "osm:node/9895178218"
+    ]
+   },
+   {
+    "kept": "osm:node/4388732495",
+    "name": "Cuccis",
+    "dropped": [
+     "osm:node/4388735295"
+    ]
+   },
+   {
+    "kept": "osm:node/2641521422",
+    "name": "Adana Grillhaus",
+    "dropped": [
+     "osm:node/5502001881"
+    ]
+   },
+   {
+    "kept": "osm:node/10574559821",
+    "name": "Cobui",
+    "dropped": [
+     "osm:node/4149887215"
+    ]
+   },
+   {
+    "kept": "osm:node/11361466495",
+    "name": "August Bakery",
+    "dropped": [
+     "osm:node/6780508575"
+    ]
+   },
+   {
+    "kept": "osm:node/13061630301",
+    "name": "Frau Honig",
+    "dropped": [
+     "osm:node/7541757197"
+    ]
+   }
+  ],
+  "long_structures": [
+   {
+    "kept": "osm:node/10695759505",
+    "name": "Berliner Zoll- und Akzisemauer",
+    "pieces": 1,
+    "placed_at": "osm:node/10695759505"
+   },
+   {
+    "kept": "osm:node/13277221839",
+    "name": "Berliner Mauer",
+    "pieces": 1,
+    "placed_at": "osm:node/13277221839"
+   },
+   {
+    "kept": "osm:way/31418047",
+    "name": "Akzisemauer",
+    "pieces": 2,
+    "placed_at": "osm:way/31418047"
+   },
+   {
+    "kept": "osm:way/105742815",
+    "name": "Berliner Stadtmauer",
+    "pieces": 3,
+    "placed_at": "osm:way/105742815"
+   },
+   {
+    "kept": "osm:way/1080465562",
+    "name": "Hinterlandmauer",
+    "pieces": 2,
+    "placed_at": "osm:way/1080465562"
+   }
+  ],
+  "dropped_no_position": []
+ },
+ "hours_status": {
+  "parsed": 3916,
+  "absent": 3180
+ },
+ "cost_status": {
+  "fee_free": 179,
+  "typical_price": 5964,
+  "default_free": 942,
+  "charge_parsed": 11
+ },
+ "categories": {
+  "museum": 142,
+  "bar": 1166,
+  "restaurant": 2545,
+  "cafe": 1514,
+  "gallery": 279,
+  "landmark": 236,
+  "bakery": 369,
+  "shop": 174,
+  "nightclub": 109,
+  "garden": 74,
+  "neighborhood": 40,
+  "church": 196,
+  "market": 4,
+  "park": 228,
+  "viewpoint": 2,
+  "monument": 7,
+  "palace": 6,
+  "castle": 1,
+  "beach": 4
+ },
+ "vocabulary_gaps": [
+  "day_trip"
+ ],
+ "curation": null,
+ "schema_error_samples": []
+}

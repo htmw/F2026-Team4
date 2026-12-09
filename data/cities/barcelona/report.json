@@ -1,0 +1,154 @@
+{
+ "generated_at": "2026-12-09T00:52:21+00:00",
+ "query": "Barcelona, Spain",
+ "destination": {
+  "name": "Barcelona",
+  "country": "ES",
+  "lat": 41.3825802,
+  "lon": 2.177073
+ },
+ "bbox": [
+  41.33766464125045,
+  2.117210498756928,
+  41.42749575874955,
+  2.2369355012430723
+ ],
+ "bbox_source": "explicit",
+ "currency_fallback": "EUR",
+ "counts": {
+  "dropped_unmapped_category": 2939,
+  "valid_records": 8444,
+  "dropped_not_famous": 107,
+  "dropped_global_chain": 30,
+  "dropped_no_english_name": 5,
+  "dropped_always_closed": 1,
+  "dropped_no_name": 23,
+  "dropped_outside_bbox": 8,
+  "dropped_school": 1,
+  "dropped_no_position": 1,
+  "dropped_extra_outlets": 902,
+  "places": 7401,
+  "transit_stops": 2459
+ },
+ "duplicates": {
+  "merged": 140,
+  "examples": [
+   {
+    "kept": "osm:node/1264182304",
+    "name": "Tosca del Carme",
+    "dropped": [
+     "osm:node/9588256117"
+    ]
+   },
+   {
+    "kept": "osm:node/2443604976",
+    "name": "Forn Mistral",
+    "dropped": [
+     "osm:node/4707021792"
+    ]
+   },
+   {
+    "kept": "osm:node/9070831817",
+    "name": "Vegan Junk Food Bar",
+    "dropped": [
+     "osm:node/5010838224"
+    ]
+   },
+   {
+    "kept": "osm:node/4846252024",
+    "name": "Shôko",
+    "dropped": [
+     "osm:node/2910255826"
+    ]
+   },
+   {
+    "kept": "osm:node/5045888833",
+    "name": "Frankfurt & Beer EME",
+    "dropped": [
+     "osm:node/5045973922"
+    ]
+   },
+   {
+    "kept": "osm:node/6258715963",
+    "name": "Vivari",
+    "dropped": [
+     "osm:node/6258718187"
+    ]
+   },
+   {
+    "kept": "osm:node/6871552215",
+    "name": "Vivari",
+    "dropped": [
+     "osm:node/6871566346"
+    ]
+   },
+   {
+    "kept": "osm:node/10788722775",
+    "name": "DAFUDON",
+    "dropped": [
+     "osm:node/6223029486"
+    ]
+   },
+   {
+    "kept": "osm:node/11358730729",
+    "name": "food point",
+    "dropped": [
+     "osm:node/4248317692"
+    ]
+   },
+   {
+    "kept": "osm:node/11576050334",
+    "name": "Origo",
+    "dropped": [
+     "osm:node/13059374701"
+    ]
+   }
+  ],
+  "long_structures": [
+   {
+    "kept": "osm:way/1451037668",
+    "name": "Muralla Romana",
+    "pieces": 15,
+    "placed_at": "osm:way/1451037668"
+   }
+  ],
+  "dropped_no_position": [
+   "osm:relation/20278152"
+  ]
+ },
+ "hours_status": {
+  "absent": 5695,
+  "parsed": 1706
+ },
+ "cost_status": {
+  "typical_price": 6230,
+  "default_free": 1136,
+  "fee_free": 33,
+  "charge_parsed": 2
+ },
+ "categories": {
+  "bar": 1260,
+  "cafe": 1054,
+  "restaurant": 3367,
+  "bakery": 334,
+  "garden": 153,
+  "nightclub": 59,
+  "gallery": 41,
+  "landmark": 165,
+  "monument": 66,
+  "shop": 164,
+  "museum": 75,
+  "church": 165,
+  "neighborhood": 79,
+  "park": 331,
+  "castle": 4,
+  "palace": 53,
+  "beach": 11,
+  "market": 20
+ },
+ "vocabulary_gaps": [
+  "day_trip"
+ ],
+ "curation": null,
+ "schema_error_samples": []
+}

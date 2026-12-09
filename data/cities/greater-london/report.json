@@ -1,0 +1,152 @@
+{
+ "generated_at": "2026-11-18T21:29:08+00:00",
+ "query": "London",
+ "destination": {
+  "name": "Greater London",
+  "country": "GB",
+  "lat": 51.5074456,
+  "lon": -0.1277653
+ },
+ "bbox": [
+  51.462530041250446,
+  -0.1999289015145936,
+  51.55236115874955,
+  -0.05560169848540639
+ ],
+ "bbox_source": "explicit",
+ "currency_fallback": "GBP",
+ "counts": {
+  "dropped_unmapped_category": 4223,
+  "valid_records": 11313,
+  "dropped_no_name": 119,
+  "dropped_global_chain": 206,
+  "dropped_always_closed": 7,
+  "dropped_no_english_name": 15,
+  "dropped_not_famous": 178,
+  "dropped_outside_bbox": 33,
+  "dropped_school": 2,
+  "dropped_extra_outlets": 1662,
+  "places": 9536,
+  "transit_stops": 2961
+ },
+ "duplicates": {
+  "merged": 115,
+  "examples": [
+   {
+    "kept": "osm:node/7046046492",
+    "name": "The Wallace Collection",
+    "dropped": [
+     "osm:way/83488820"
+    ]
+   },
+   {
+    "kept": "osm:node/4973585223",
+    "name": "The Postal Museum",
+    "dropped": [
+     "osm:node/5207251549"
+    ]
+   },
+   {
+    "kept": "osm:way/25904232",
+    "name": "St Clement Danes",
+    "dropped": [
+     "osm:relation/6628233"
+    ]
+   },
+   {
+    "kept": "osm:relation/12218267",
+    "name": "John Lewis",
+    "dropped": [
+     "osm:way/28682626"
+    ]
+   },
+   {
+    "kept": "osm:way/32912553",
+    "name": "St Mark's Churchyard",
+    "dropped": [
+     "osm:way/32912540"
+    ]
+   },
+   {
+    "kept": "osm:way/946022259",
+    "name": "The Sheephaven Bay",
+    "dropped": [
+     "osm:node/14359346171"
+    ]
+   },
+   {
+    "kept": "osm:node/10831752122",
+    "name": "Blue Shop Gallery",
+    "dropped": [
+     "osm:node/5079522931"
+    ]
+   },
+   {
+    "kept": "osm:node/4870230621",
+    "name": "Cahoots",
+    "dropped": [
+     "osm:node/14178744689"
+    ]
+   },
+   {
+    "kept": "osm:node/4668146655",
+    "name": "Dirty Bones",
+    "dropped": [
+     "osm:node/14178744687"
+    ]
+   },
+   {
+    "kept": "osm:relation/13506265",
+    "name": "Pedlar's Park",
+    "dropped": [
+     "osm:way/26760210",
+     "osm:way/26760404"
+    ]
+   }
+  ],
+  "long_structures": [
+   {
+    "kept": "osm:relation/10164871",
+    "name": "London Wall",
+    "pieces": 13,
+    "placed_at": "osm:way/55421654"
+   }
+  ],
+  "dropped_no_position": []
+ },
+ "hours_status": {
+  "parsed": 2351,
+  "absent": 7185
+ },
+ "cost_status": {
+  "typical_price": 7454,
+  "default_free": 1964,
+  "fee_free": 110,
+  "charge_parsed": 8
+ },
+ "categories": {
+  "cafe": 1899,
+  "bar": 1725,
+  "restaurant": 3317,
+  "shop": 362,
+  "bakery": 153,
+  "gallery": 228,
+  "museum": 105,
+  "church": 524,
+  "nightclub": 100,
+  "landmark": 196,
+  "neighborhood": 66,
+  "monument": 44,
+  "park": 411,
+  "garden": 366,
+  "viewpoint": 1,
+  "market": 27,
+  "palace": 8,
+  "castle": 4
+ },
+ "vocabulary_gaps": [
+  "day_trip"
+ ],
+ "curation": null,
+ "schema_error_samples": []
+}

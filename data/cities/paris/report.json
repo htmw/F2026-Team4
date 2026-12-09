@@ -1,0 +1,177 @@
+{
+ "generated_at": "2026-11-18T21:22:10+00:00",
+ "query": "Paris",
+ "destination": {
+  "name": "Paris",
+  "country": "FR",
+  "lat": 48.8588897,
+  "lon": 2.320041
+ },
+ "bbox": [
+  48.81397414125045,
+  2.2517715328743955,
+  48.90380525874955,
+  2.388310467125604
+ ],
+ "bbox_source": "explicit",
+ "currency_fallback": "EUR",
+ "counts": {
+  "dropped_unmapped_category": 5036,
+  "dropped_no_name": 100,
+  "valid_records": 17881,
+  "dropped_not_famous": 284,
+  "dropped_global_chain": 76,
+  "dropped_always_closed": 10,
+  "dropped_no_english_name": 25,
+  "dropped_outside_bbox": 19,
+  "dropped_extra_outlets": 1849,
+  "places": 15882,
+  "transit_stops": 4219
+ },
+ "duplicates": {
+  "merged": 150,
+  "examples": [
+   {
+    "kept": "osm:way/63178753",
+    "name": "Musée d'Orsay",
+    "dropped": [
+     "osm:node/14320700401"
+    ]
+   },
+   {
+    "kept": "osm:node/3787532339",
+    "name": "Musée de l'Homme",
+    "dropped": [
+     "osm:node/14320699001"
+    ]
+   },
+   {
+    "kept": "osm:way/62287173",
+    "name": "Église Saint-Germain des Prés",
+    "dropped": [
+     "osm:way/495635817"
+    ]
+   },
+   {
+    "kept": "osm:relation/2323870",
+    "name": "Printemps",
+    "dropped": [
+     "osm:node/1999876938",
+     "osm:way/69224137",
+     "osm:way/69226605",
+     "osm:way/69226711"
+    ]
+   },
+   {
+    "kept": "osm:way/76910069",
+    "name": "Square des Recollets",
+    "dropped": [
+     "osm:way/76910102"
+    ]
+   },
+   {
+    "kept": "osm:way/78470246",
+    "name": "Italie Deux",
+    "dropped": [
+     "osm:way/78470870"
+    ]
+   },
+   {
+    "kept": "osm:node/1564466944",
+    "name": "Eric Kayser",
+    "dropped": [
+     "osm:node/7403324288"
+    ]
+   },
+   {
+    "kept": "osm:node/11591125869",
+    "name": "Lyoom Cantine",
+    "dropped": [
+     "osm:node/7193057517"
+    ]
+   },
+   {
+    "kept": "osm:node/11186895723",
+    "name": "Irasshai",
+    "dropped": [
+     "osm:node/11514087810"
+    ]
+   },
+   {
+    "kept": "osm:way/1076267490",
+    "name": "Jardin de l'Hôtel de Sens",
+    "dropped": [
+     "osm:way/472237323"
+    ]
+   }
+  ],
+  "long_structures": [
+   {
+    "kept": "osm:relation/3170072",
+    "name": "Porte Saint-Denis",
+    "pieces": 1,
+    "placed_at": "osm:relation/3170072"
+   },
+   {
+    "kept": "osm:relation/3178897",
+    "name": "Porte Saint-Martin",
+    "pieces": 1,
+    "placed_at": "osm:relation/3178897"
+   },
+   {
+    "kept": "osm:way/329473726",
+    "name": "Enceinte de Philippe-Auguste",
+    "pieces": 4,
+    "placed_at": "osm:way/329473726"
+   },
+   {
+    "kept": "osm:way/755054078",
+    "name": "Aqueduc Médicis",
+    "pieces": 2,
+    "placed_at": "osm:way/755054078"
+   },
+   {
+    "kept": "osm:way/159220788",
+    "name": "Enceinte de Charles V",
+    "pieces": 2,
+    "placed_at": "osm:way/159220788"
+   }
+  ],
+  "dropped_no_position": []
+ },
+ "hours_status": {
+  "parsed": 7008,
+  "absent": 8874
+ },
+ "cost_status": {
+  "typical_price": 13623,
+  "fee_free": 227,
+  "default_free": 2019,
+  "charge_parsed": 13
+ },
+ "categories": {
+  "restaurant": 8229,
+  "bar": 1819,
+  "cafe": 2143,
+  "gallery": 504,
+  "shop": 597,
+  "bakery": 919,
+  "nightclub": 72,
+  "church": 345,
+  "garden": 143,
+  "landmark": 303,
+  "museum": 140,
+  "monument": 26,
+  "castle": 7,
+  "park": 583,
+  "viewpoint": 4,
+  "neighborhood": 27,
+  "palace": 9,
+  "market": 12
+ },
+ "vocabulary_gaps": [
+  "day_trip"
+ ],
+ "curation": null,
+ "schema_error_samples": []
+}

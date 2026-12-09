@@ -1,0 +1,158 @@
+{
+ "generated_at": "2026-11-18T18:25:56+00:00",
+ "query": "Tokyo",
+ "destination": {
+  "name": "Tokyo",
+  "country": "JP",
+  "lat": 35.6768601,
+  "lon": 139.7638947
+ },
+ "bbox": [
+  35.63194454125045,
+  139.70860170384597,
+  35.72177565874955,
+  139.81918769615405
+ ],
+ "bbox_source": "explicit",
+ "currency_fallback": "JPY",
+ "counts": {
+  "valid_records": 7834,
+  "dropped_unmapped_category": 1842,
+  "dropped_no_english_name": 8034,
+  "dropped_not_famous": 114,
+  "dropped_no_name": 211,
+  "dropped_always_closed": 1,
+  "dropped_global_chain": 5,
+  "dropped_outside_bbox": 15,
+  "dropped_extra_outlets": 1275,
+  "places": 6437,
+  "transit_stops": 3116
+ },
+ "duplicates": {
+  "merged": 122,
+  "examples": [
+   {
+    "kept": "osm:node/13460535001",
+    "name": "Bar Dece",
+    "dropped": [
+     "osm:node/14208077700"
+    ]
+   },
+   {
+    "kept": "osm:node/1326424579",
+    "name": "Tully's Coffee",
+    "dropped": [
+     "osm:node/3626519833",
+     "osm:node/3627058358",
+     "osm:node/3627089712"
+    ]
+   },
+   {
+    "kept": "osm:node/3626098418",
+    "name": "Tully's Coffee",
+    "dropped": [
+     "osm:node/3626074451",
+     "osm:node/3626108624",
+     "osm:node/3626203879",
+     "osm:node/3626360231"
+    ]
+   },
+   {
+    "kept": "osm:node/3627171118",
+    "name": "Tully's Coffee",
+    "dropped": [
+     "osm:node/3628018963"
+    ]
+   },
+   {
+    "kept": "osm:node/3628103742",
+    "name": "Tully's Coffee",
+    "dropped": [
+     "osm:node/3628298022"
+    ]
+   },
+   {
+    "kept": "osm:way/140107417",
+    "name": "Diet Front Garden",
+    "dropped": [
+     "osm:way/140109071"
+    ]
+   },
+   {
+    "kept": "osm:node/1114908651",
+    "name": "Tully's Coffee",
+    "dropped": [
+     "osm:node/3622926169"
+    ]
+   },
+   {
+    "kept": "osm:node/1367525154",
+    "name": "Tully's Coffee",
+    "dropped": [
+     "osm:node/1508619403",
+     "osm:node/1668457378",
+     "osm:node/1961749145",
+     "osm:node/3293893161",
+     "osm:node/3624257101",
+     "osm:node/3624426261",
+     "osm:node/3624449598"
+    ]
+   },
+   {
+    "kept": "osm:node/1482079801",
+    "name": "Tully's Coffee",
+    "dropped": [
+     "osm:node/2756199295",
+     "osm:node/3626087533",
+     "osm:node/3626144553"
+    ]
+   },
+   {
+    "kept": "osm:node/1635233552",
+    "name": "Tully's Coffee",
+    "dropped": [
+     "osm:node/3263334938"
+    ]
+   }
+  ],
+  "long_structures": [],
+  "dropped_no_position": []
+ },
+ "hours_status": {
+  "absent": 5261,
+  "parsed": 1176
+ },
+ "cost_status": {
+  "typical_price": 5368,
+  "default_free": 1017,
+  "charge_parsed": 12,
+  "fee_free": 37,
+  "charge_ambiguous": 3
+ },
+ "categories": {
+  "nightclub": 56,
+  "restaurant": 2758,
+  "bar": 1236,
+  "cafe": 961,
+  "bakery": 122,
+  "landmark": 349,
+  "museum": 188,
+  "shop": 159,
+  "gallery": 52,
+  "monument": 19,
+  "neighborhood": 206,
+  "garden": 37,
+  "park": 238,
+  "church": 35,
+  "market": 2,
+  "castle": 2,
+  "viewpoint": 1,
+  "palace": 15,
+  "beach": 1
+ },
+ "vocabulary_gaps": [
+  "day_trip"
+ ],
+ "curation": null,
+ "schema_error_samples": []
+}

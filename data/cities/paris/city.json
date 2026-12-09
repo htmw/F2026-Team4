@@ -1,0 +1,25 @@
+{
+ "key": "paris",
+ "name": "Paris",
+ "country": "FR",
+ "country_name": "France",
+ "aliases": [
+  "Paris",
+  "Paris, FR",
+  "Paris, France"
+ ],
+ "lat": 48.8588897,
+ "lon": 2.320041,
+ "bbox": [
+  48.81397414125045,
+  2.2517715328743955,
+  48.90380525874955,
+  2.388310467125604
+ ],
+ "bbox_source": "explicit",
+ "currency": "EUR",
+ "places": 15882,
+ "built_at": "2026-11-18T21:22:10+00:00",
+ "curation": null,
+ "attribution": "Data (c) OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright"
+}

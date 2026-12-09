@@ -8,6 +8,7 @@ import requests
 from ingest.cache import load_cached
 from ingest.overpass import (
     BACKOFFS,
+    CONNECT_TIMEOUT,
     ENDPOINTS,
     GROUPS,
     REQUEST_TIMEOUT,
@@ -64,28 +65,77 @@ def test_fetch_overpass_returns_successful_payload():
     assert calls[0][2] == REQUEST_TIMEOUT
 
 
-def test_fetch_overpass_retries_after_endpoint_failures():
+def test_an_unreachable_main_server_goes_straight_to_a_backup():
+    """On Render the main server is "Network is unreachable": no retries, no pauses."""
+    calls = []
+    sleeps = []
+
+    def fake_post(url, *, data, timeout, headers=None):
+        calls.append((url, timeout))
+        if url == ENDPOINTS[0]:
+            raise requests.ConnectionError("[Errno 101] Network is unreachable")
+        return FakeResponse({"elements": [{"id": 7}]})
+
+    payload, endpoint = fetch_overpass(
+        "test query", "test", post=fake_post, sleep=sleeps.append, log=lambda _: None
+    )
+
+    assert payload == {"elements": [{"id": 7}]}
+    assert endpoint == ENDPOINTS[1]
+    assert calls == [
+        (ENDPOINTS[0], REQUEST_TIMEOUT),
+        (ENDPOINTS[1], (CONNECT_TIMEOUT, REQUEST_TIMEOUT)),
+    ]
+    assert sleeps == []
+
+
+def test_a_busy_main_server_is_asked_again_before_any_backup():
     calls = []
     sleeps = []
 
     def fake_post(url, *, data, timeout, headers=None):
         calls.append(url)
-        if len(calls) <= len(ENDPOINTS):
-            raise requests.ConnectionError("server unavailable")
+        if len(calls) == 1:
+            response = requests.Response()
+            response.status_code = 502
+            return FakeResponse(error=requests.HTTPError("502 Bad Gateway", response=response))
         return FakeResponse({"elements": []})
 
     payload, endpoint = fetch_overpass(
-        "test query",
-        "test",
-        post=fake_post,
-        sleep=sleeps.append,
-        log=lambda _: None,
+        "test query", "test", post=fake_post, sleep=sleeps.append, log=lambda _: None
     )
 
-    assert payload == {"elements": []}
     assert endpoint == ENDPOINTS[0]
-    assert len(calls) == len(ENDPOINTS) + 1
+    assert calls == [ENDPOINTS[0], ENDPOINTS[0]]
     assert sleeps == [BACKOFFS[0]]
+
+
+def test_every_server_unreachable_fails_with_the_reason():
+    calls = []
+
+    def fake_post(url, *, data, timeout, headers=None):
+        calls.append(url)
+        raise requests.ConnectionError("Network is unreachable")
+
+    with pytest.raises(RuntimeError, match="exhausted all attempts: Network is unreachable"):
+        fetch_overpass("q", "test", post=fake_post, sleep=lambda _: None, log=lambda _: None)
+    assert calls == ENDPOINTS, "each server once, none asked twice"
+
+
+def test_the_server_list_can_be_replaced_without_a_code_change(monkeypatch):
+    import importlib
+
+    import ingest.overpass as overpass
+
+    monkeypatch.setenv("WANDERWISE_OVERPASS_URLS", " https://a.example/api , https://b.example/api")
+    try:
+        assert importlib.reload(overpass).ENDPOINTS == [
+            "https://a.example/api",
+            "https://b.example/api",
+        ]
+    finally:
+        monkeypatch.delenv("WANDERWISE_OVERPASS_URLS")
+        importlib.reload(overpass)
 
 
 def test_fetch_overpass_rejects_invalid_payload():

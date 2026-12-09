@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -9,13 +10,21 @@ import requests
 
 from .cache import load_cached, store
 
-# kumi.systems hung for the full timeout and nchc.org.tw no longer resolves (Oct 2026).
-# Mirrors tried in October 2026 all failed: kumi.systems and private.coffee never answered,
-# nchc.org.tw no longer resolves, maps.mail.ru gave 504, overpass.osm.jp was unreachable and
-# openstreetmap.fr refused (403). The main server is the only one that answered.
-ENDPOINTS = [
+# The main server first. In October 2026 it was the only one that answered from a laptop,
+# but on Render (December 2026) it cannot be reached at all ("Network is unreachable"), so
+# the public mirrors follow as backups. Each backup gets one try and at most
+# CONNECT_TIMEOUT seconds to accept the connection, so a dead mirror costs seconds, not
+# minutes. WANDERWISE_OVERPASS_URLS (comma separated) replaces the whole list, so a server
+# that works can be put first without a code change.
+DEFAULT_ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ]
+ENDPOINTS = [
+    url.strip() for url in os.environ.get("WANDERWISE_OVERPASS_URLS", "").split(",") if url.strip()
+] or DEFAULT_ENDPOINTS
+CONNECT_TIMEOUT = 15
 REQUEST_TIMEOUT = 180
 MAX_ATTEMPTS = 3
 # 120 s matches the query's own [timeout:120]: a big city such as New York needs it, a
@@ -93,20 +102,29 @@ def fetch_overpass(
     log=print,
     timeout=REQUEST_TIMEOUT,
     attempts=MAX_ATTEMPTS,
-    endpoints=ENDPOINTS,
+    endpoints=None,
 ):
-    """POST a query, retrying transient failures across available endpoints."""
+    """POST a query, trying the main server first and then each backup.
+
+    The main server gets `attempts` tries, because it is often busy for a moment (502, 429,
+    a slow answer) and fine a few seconds later. A server that cannot be connected to at
+    all is not asked again: the next one is tried at once. Each backup gets one try.
+    """
+    endpoints = list(ENDPOINTS if endpoints is None else endpoints)
     last_err: Exception | None = None
 
-    for attempt in range(1, attempts + 1):
-        for endpoint in endpoints:
+    for index, endpoint in enumerate(endpoints):
+        tries = attempts if index == 0 else 1
+        # A backup must accept the connection quickly; the query itself may take long.
+        wait = timeout if index == 0 else (CONNECT_TIMEOUT, timeout)
+        for attempt in range(1, tries + 1):
             try:
-                log(f"  [{label}] attempt {attempt}/{attempts} -> {endpoint}")
+                log(f"  [{label}] attempt {attempt}/{tries} -> {endpoint}")
                 resp = post(
                     endpoint,
                     data={"data": query},
                     headers=HEADERS,
-                    timeout=timeout,
+                    timeout=wait,
                 )
                 resp.raise_for_status()
                 payload = resp.json()
@@ -134,26 +152,33 @@ def fetch_overpass(
                 if status == 504:
                     raise QueryTooHeavy(f"[{label}] Overpass gave up on the query: {exc}") from exc
 
-                # Rate limiting and server-side errors may be temporary.
-                if status == 429 or (status is not None and status >= 500):
-                    continue
-
                 # Permanent client errors, such as HTTP 400, won't improve by retrying
-                # the same query against another endpoint.
-                raise RuntimeError(f"[{label}] non-retryable HTTP error {status}: {exc}") from exc
+                # the same query against another endpoint. Rate limiting (429) and server
+                # errors (5xx) may be temporary.
+                if status != 429 and (status is None or status < 500):
+                    raise RuntimeError(
+                        f"[{label}] non-retryable HTTP error {status}: {exc}"
+                    ) from exc
 
-            except (requests.ConnectionError, requests.Timeout) as exc:
+            except (requests.ConnectionError, requests.ConnectTimeout) as exc:
+                # No connection at all (refused, unreachable, no answer to connect): asking
+                # the same server again will not help, the next server might.
                 last_err = exc
-                log(f"  [{label}] connection failure via {endpoint}: {exc}")
+                log(f"  [{label}] cannot connect to {endpoint}: {exc}")
+                break
+
+            except requests.Timeout as exc:
+                last_err = exc
+                log(f"  [{label}] no answer in time from {endpoint}: {exc}")
 
             except RuntimeError as exc:
                 last_err = exc
                 log(f"  [{label}] invalid Overpass response via {endpoint}: {exc}")
 
-        if attempt < attempts:
-            delay = BACKOFFS[min(attempt - 1, len(BACKOFFS) - 1)]
-            log(f"  [{label}] retrying after {delay}s")
-            sleep(delay)
+            if attempt < tries:
+                delay = BACKOFFS[min(attempt - 1, len(BACKOFFS) - 1)]
+                log(f"  [{label}] retrying after {delay}s")
+                sleep(delay)
 
     raise RuntimeError(f"[{label}] exhausted all attempts: {last_err}")
 
