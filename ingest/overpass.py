@@ -167,6 +167,14 @@ def fetch_overpass(
                 log(f"  [{label}] cannot connect to {endpoint}: {exc}")
                 break
 
+            except ValueError as exc:
+                # The answer is not JSON at all: a web page saying the server is overloaded
+                # or has blocked us (seen on Render, December 2026). It will say the same
+                # again, so the next server is asked at once.
+                last_err = RuntimeError(f"{endpoint} did not answer with Overpass data")
+                log(f"  [{label}] not Overpass data from {endpoint}: {exc}")
+                break
+
             except requests.Timeout as exc:
                 last_err = exc
                 log(f"  [{label}] no answer in time from {endpoint}: {exc}")

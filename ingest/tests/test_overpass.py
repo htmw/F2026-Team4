@@ -122,6 +122,43 @@ def test_every_server_unreachable_fails_with_the_reason():
     assert calls == ENDPOINTS, "each server once, none asked twice"
 
 
+class BlockedPage:
+    """HTTP 200 with a web page instead of JSON, as Overpass answered Render for Lyon."""
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        raise requests.JSONDecodeError("Expecting value", "<html>blocked</html>", 0)
+
+
+def test_a_web_page_instead_of_data_goes_straight_to_a_backup():
+    calls = []
+    sleeps = []
+
+    def fake_post(url, *, data, timeout, headers=None):
+        calls.append(url)
+        if url == ENDPOINTS[0]:
+            return BlockedPage()
+        return FakeResponse({"elements": [{"id": 9}]})
+
+    payload, endpoint = fetch_overpass(
+        "q", "test", post=fake_post, sleep=sleeps.append, log=lambda _: None
+    )
+
+    assert payload == {"elements": [{"id": 9}]}
+    assert calls == ENDPOINTS[:2], "the blocked server is not asked again"
+    assert sleeps == []
+
+
+def test_only_web_pages_everywhere_fails_with_a_clear_reason():
+    def fake_post(url, *, data, timeout, headers=None):
+        return BlockedPage()
+
+    with pytest.raises(RuntimeError, match="did not answer with Overpass data"):
+        fetch_overpass("q", "test", post=fake_post, sleep=lambda _: None, log=lambda _: None)
+
+
 def test_the_server_list_can_be_replaced_without_a_code_change(monkeypatch):
     import importlib
 
