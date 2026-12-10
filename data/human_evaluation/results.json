@@ -1,0 +1,32 @@
+{
+    "total_responses": 4,
+    "distinct_participant_ids": 4,
+    "countries_evaluated": 3,
+    "destinations": {
+        "Tokyo": 2,
+        "Paris": 1,
+        "Newyork": 1
+    },
+    "attractions_evaluated": 20,
+    "overall_ratings_out_of_5": {
+        "Relevance to my personal interests": 4.0,
+        "Suitability for my budget": 3.5,
+        "Overall quality of the recommendations": 3.75,
+        "Personalization (feels tailored to me)": 4.0,
+        "Diversity of the recommended attractions": 3.75,
+        "Discovery of new places I did not know": 4.0,
+        "Appropriateness of the recommendation order (best ones first)": 4.0,
+        "Overall satisfaction": 4.0
+    },
+    "attraction_ratings_out_of_5": {
+        "interest_match": 4.3,
+        "budget_suitability": 4.25,
+        "recommendation_quality": 4.6
+    },
+    "participant_feedback_percent": {
+        "new_attractions": 100.0,
+        "definitely_include": 100.0,
+        "position_about_right": 100.0,
+        "definitely_use_wanderwise": 100.0
+    }
+}
