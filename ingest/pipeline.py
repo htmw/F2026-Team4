@@ -2,8 +2,10 @@
 
 Steps, in order:
 1. geocode the name (Nominatim) for the centre, country and default bounding box,
-2. fetch every Overpass query group for the box, one request per group or all in one
-   (combine_groups, used by the live fetch); raw responses cached on disk,
+2. fetch every query group for the box: from Geoapify when GEOAPIFY_API_KEY is set (the
+   OSM data through a keyed API, see ingest/geoapify.py), otherwise, or when Geoapify
+   fails, from Overpass, one request per group or all in one (combine_groups, used by the
+   live fetch); raw responses cached on disk,
 3. convert each OSM element to a Place, dropping the ones that cannot be valid or whose
    centre falls outside the box,
 4. score popularity from the OSM tags,
@@ -16,12 +18,14 @@ Steps, in order:
 
 from __future__ import annotations
 
+import os
 import time
 from collections import Counter
 from pathlib import Path
 
 import requests
 
+from . import geoapify
 from .cache import slugify, utc_now_iso, write_json, write_json_lines_array
 from .categories import (
     check_against_vocabulary,
@@ -68,6 +72,7 @@ def run_city(
     curation_path: Path | None = None,
     combine_groups: bool = False,
     wikipedia: bool = False,
+    places_source: str | None = None,
     post=requests.post,
     get=requests.get,
     sleep=time.sleep,
@@ -107,11 +112,24 @@ def run_city(
     element_info: dict[str, dict] = {}  # place id -> {"tags"}, for the descriptions
 
     groups = groups or list(GROUPS)
-    fetch_args = {"refresh": refresh, "post": post, "sleep": sleep, "log": log}
-    if combine_groups:
-        wrappers = [fetch_combined(groups, bbox, cache_dir, cache_slug, **fetch_args)]
-    else:
-        wrappers = (fetch_group(g, bbox, cache_dir, cache_slug, **fetch_args) for g in groups)
+    source = resolve_places_source(places_source)
+    wrappers = None
+    if source == "geoapify":
+        try:
+            wrappers = [
+                geoapify.fetch_places(
+                    groups, bbox, cache_dir, cache_slug, refresh=refresh, get=get, log=log
+                )
+            ]
+        except (geoapify.GeoapifyError, requests.RequestException, ValueError) as exc:
+            log(f"Geoapify failed ({exc}); falling back to Overpass")
+            source = "overpass"
+    if wrappers is None:
+        fetch_args = {"refresh": refresh, "post": post, "sleep": sleep, "log": log}
+        if combine_groups:
+            wrappers = [fetch_combined(groups, bbox, cache_dir, cache_slug, **fetch_args)]
+        else:
+            wrappers = (fetch_group(g, bbox, cache_dir, cache_slug, **fetch_args) for g in groups)
 
     for wrapper in wrappers:
         fetched = wrapper["fetched_at"][:10]
@@ -213,7 +231,9 @@ def run_city(
         "places": len(places),
         "built_at": report["generated_at"],
         "curation": Path(curation_path).name if curation_path else None,
-        "attribution": OSM_ATTRIBUTION,
+        "attribution": OSM_ATTRIBUTION
+        + (f"; {geoapify.ATTRIBUTION}" if source == "geoapify" else ""),
+        "places_source": source,
     }
 
     # Build the matrix before writing anything, so a failure here (bad speed, too many
@@ -264,12 +284,25 @@ def run_city(
 _STOP_RAILWAY = {"station", "halt", "tram_stop", "subway_entrance"}
 
 
+def resolve_places_source(explicit: str | None = None) -> str:
+    """Where places come from: the explicit choice, else WANDERWISE_PLACES_SOURCE, else
+    Geoapify when a key is set, else Overpass."""
+    choice = (explicit or os.environ.get("WANDERWISE_PLACES_SOURCE", "")).strip().lower()
+    if choice in {"geoapify", "overpass"}:
+        return choice
+    return "geoapify" if geoapify.api_key() else "overpass"
+
+
 def _is_transit_stop(el: dict) -> bool:
     tags = el.get("tags") or {}
-    return el.get("type") == "node" and "lat" in el and (
-        tags.get("highway") == "bus_stop"
-        or tags.get("railway") in _STOP_RAILWAY
-        or tags.get("public_transport") == "station"
+    return (
+        el.get("type") == "node"
+        and "lat" in el
+        and (
+            tags.get("highway") == "bus_stop"
+            or tags.get("railway") in _STOP_RAILWAY
+            or tags.get("public_transport") == "station"
+        )
     )
 
 

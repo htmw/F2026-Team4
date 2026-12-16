@@ -31,6 +31,11 @@ services:
         value: openai/gpt-oss-20b
       - key: GROQ_API_KEY
         sync: false   # set the real key in the Render dashboard, never in git
+      # Places for cities that are not saved in data/cities. Overpass refuses Render's
+      # addresses, so with a key set, new cities come from Geoapify (free plan: 3,000
+      # credits a day). Without it, the app falls back to the Overpass servers.
+      - key: GEOAPIFY_API_KEY
+        sync: false   # set the real key in the Render dashboard, never in git
 
   # ---- React/Vite frontend (static) ------------------------------------
   - type: web

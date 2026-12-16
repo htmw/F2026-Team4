@@ -72,6 +72,9 @@ def city_stats(places: list[dict], stop_walks: dict[str, float]) -> dict:
     }
 
 
+MTIME_MARGIN_S = 2.0
+
+
 def downloaded_during_load(city, began_at: float) -> bool:
     """True when this load fetched the city from OpenStreetMap, not when it read a saved copy.
 
@@ -82,7 +85,10 @@ def downloaded_during_load(city, began_at: float) -> bool:
     if city.source != "live":
         return False
     places_file = Path(city.path) / "places.json"
-    return places_file.exists() and places_file.stat().st_mtime >= began_at
+    # Windows stamps files from a coarser clock than time.time(), so a file written just
+    # after began_at can read as a few milliseconds older. A saved copy is minutes or hours
+    # old, so a small margin cannot mistake one for a fresh fetch.
+    return places_file.exists() and places_file.stat().st_mtime >= began_at - MTIME_MARGIN_S
 
 
 def _loaded_from(r: dict) -> str:
